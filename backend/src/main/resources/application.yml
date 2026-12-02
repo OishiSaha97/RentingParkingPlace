@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: parkingslot-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:parkingslot}?sslMode=${MYSQL_SSL_MODE:PREFERRED}&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQL_USER:parkingslot}
+    password: ${MYSQL_PASSWORD:parkingslot}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+server:
+  port: ${PORT:${SERVER_PORT:8080}}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-this-must-be-at-least-64-characters-long-secret-key}
+    access-minutes: ${JWT_ACCESS_MINUTES:15}
+    refresh-days: ${JWT_REFRESH_DAYS:7}
+  cors:
+    origin: ${CORS_ORIGIN:http://localhost:4200}
+  upload:
+    dir: ${UPLOAD_DIR:./uploads}
+    max-images-per-lot: 5
+    max-file-size-bytes: 5242880
+  booking:
+    cancel-cutoff-minutes: ${BOOKING_CANCEL_CUTOFF_MINUTES:30}
+    check-in-window-minutes: ${BOOKING_CHECKIN_WINDOW_MINUTES:15}
+  scheduler:
+    interval-ms: ${SCHEDULER_INTERVAL_MS:300000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

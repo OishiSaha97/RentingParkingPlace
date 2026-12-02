@@ -1,0 +1,61 @@
+databases:
+  - name: parkingslot-db
+    databaseName: parkingslot
+    user: parkingslot
+    plan: free
+
+services:
+  - type: web
+    name: parkingslot-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: PGHOST
+        fromDatabase:
+          name: parkingslot-db
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: parkingslot-db
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: parkingslot-db
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: parkingslot-db
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: parkingslot-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_MINUTES
+        value: "15"
+      - key: JWT_REFRESH_DAYS
+        value: "7"
+      - key: CORS_ORIGIN
+        value: https://parkingslot-frontend.onrender.com
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+
+  - type: web
+    name: parkingslot-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npx ng build --configuration production
+    staticPublishPath: dist/parkingslot-frontend/browser
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://parkingslot-backend.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

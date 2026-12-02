@@ -1,0 +1,88 @@
+package com.app.service;
+
+import com.app.dto.response.LotResponse;
+import com.app.dto.response.PageResponse;
+import com.app.dto.response.UserResponse;
+import com.app.entity.LotStatus;
+import com.app.entity.ParkingLot;
+import com.app.entity.Role;
+import com.app.entity.User;
+import com.app.exception.BadRequestException;
+import com.app.exception.NotFoundException;
+import com.app.repository.LotRepository;
+import com.app.repository.RefreshTokenRepository;
+import com.app.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+
+    private final LotRepository lotRepository;
+    private final LotService lotService;
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    @Transactional(readOnly = true)
+    public PageResponse<LotResponse> listLots(LotStatus status, int page, int size) {
+        LotStatus effectiveStatus = status != null ? status : LotStatus.PENDING;
+        int safeSize = LotService.normalizePageSize(size);
+        Page<ParkingLot> lots = lotRepository.findByStatus(
+                effectiveStatus,
+                PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
+        );
+        return PageResponse.from(lots.map(lotService::toLotResponseWithStats));
+    }
+
+    @Transactional
+    public LotResponse approveLot(Long lotId) {
+        ParkingLot lot = lotRepository.findById(lotId)
+                .filter(l -> l.getStatus() != LotStatus.DELETED)
+                .orElseThrow(() -> new NotFoundException("Parking lot not found"));
+        lot.setStatus(LotStatus.APPROVED);
+        lot.setRejectReason(null);
+        return lotService.toLotResponseWithStats(lotRepository.save(lot));
+    }
+
+    @Transactional
+    public LotResponse rejectLot(Long lotId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestException("Reject reason is required");
+        }
+        ParkingLot lot = lotRepository.findById(lotId)
+                .filter(l -> l.getStatus() != LotStatus.DELETED)
+                .orElseThrow(() -> new NotFoundException("Parking lot not found"));
+        lot.setStatus(LotStatus.REJECTED);
+        lot.setRejectReason(reason.trim());
+        return lotService.toLotResponseWithStats(lotRepository.save(lot));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<UserResponse> listUsers(String q, Role role, int page, int size) {
+        int safeSize = LotService.normalizePageSize(size);
+        String safeQuery = (q != null && !q.isBlank()) ? q.trim() : null;
+        Page<User> users = userRepository.searchUsers(
+                safeQuery,
+                role,
+                PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
+        );
+        return PageResponse.from(users.map(AuthService::toUserResponse));
+    }
+
+    @Transactional
+    public UserResponse updateUserStatus(Long userId, boolean enabled) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+        user.setEnabled(enabled);
+        user = userRepository.save(user);
+        if (!enabled) {
+            refreshTokenRepository.revokeAllByUserId(userId);
+        }
+        return AuthService.toUserResponse(user);
+    }
+}

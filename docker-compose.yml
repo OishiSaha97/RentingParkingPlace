@@ -1,0 +1,74 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-parkingslot}
+      MYSQL_USER: ${MYSQL_USER:-parkingslot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parkingslot_secret}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-parkingslot}
+      MYSQL_USER: ${MYSQL_USER:-parkingslot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parkingslot_secret}
+      JWT_SECRET: ${JWT_SECRET:-parkingslot-local-dev-secret-key-change-in-production-must-be-64-chars-long}
+      JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-15}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
+      BOOKING_CANCEL_CUTOFF_MINUTES: ${BOOKING_CANCEL_CUTOFF_MINUTES:-30}
+      BOOKING_CHECKIN_WINDOW_MINUTES: ${BOOKING_CHECKIN_WINDOW_MINUTES:-15}
+      SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-300000}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4200:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mysql_data:
+  uploads_data:

@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:parkingslot}
+    username: ${PGUSER:parkingslot}
+    password: ${PGPASSWORD:parkingslot}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    locations: classpath:db/migration-postgres
+  jpa:
+    show-sql: false
+logging:
+  level:
+    com.app: INFO
