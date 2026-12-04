@@ -14,13 +14,21 @@ flowchart LR
     Backend -->|"UUID Images"| Disk["Uploads Volume"]
 ```
 
-## Features
+## What You Can Do (Features by Role)
 
-- **Map Search & Filtering:** Leaflet + OpenStreetMap with colour-coded availability markers, Haversine radius search, price/EV/covered/24h filters, sorting, and pagination.
-- **Bookings & QR Codes:** Pessimistic locking (`PESSIMISTIC_WRITE`) prevents double-booking; ZXing generates per-booking QR PNGs; cut-off cancellation & 5-minute scheduler (`EXPIRED` / `COMPLETED`).
-- **Owner Portal:** Lot CRUD with map coordinate picker, image uploads (JPG/PNG/WEBP, max 5 MB, max 5/lot), slot management, dashboard stats, and QR/code check-in.
-- **Admin Console:** Lot approval/rejection workflow with reasons, user search, and account enable/disable with refresh-token revocation.
-- **Security:** Stateless JWT (15m access + 7d rotated refresh tokens with reuse detection), BCrypt, `@PreAuthorize`, CORS, and uniform JSON error responses.
+### For Drivers
+- **Find Nearby Parking on a Map:** Search by city/name or use your current location, filter by radius (1–50 km), price range, covered parking, EV charging, and 24/7 access. Colour-coded map markers show live slot availability (green/amber/red/grey).
+- **Check Availability & Book:** Pick a date and time window, preview the calculated price (`price/hour × started hours`), and reserve a slot with automatic slot assignment and double-booking protection.
+- **QR Code & Directions:** Receive a unique booking code and scannable QR code, open directions in Google Maps, filter/sort your bookings, or cancel before the cut-off window.
+
+### For Parking Lot Owners
+- **Manage Lots & Slots:** Create parking lots with a map coordinate picker (auto-generating slots `S-01..S-NN`), upload up to 5 photos, and manage individual slot types (`STANDARD`, `EV`, `DISABLED`) or active status.
+- **Dashboard & Bookings:** Track today's bookings, currently parked vehicles, upcoming reservations, revenue, and 7-day occupancy percentage.
+- **Driver Check-in:** Enter or scan a driver's booking code at arrival to check them in.
+
+### For Admins
+- **Approve or Reject Lots:** Review newly submitted parking lots (`PENDING`) and approve them to appear on the public map, or reject them with a reason shown to the owner.
+- **Manage Users:** Search users by name/email, filter by role, and enable or disable accounts.
 
 ## Tech Stack
 

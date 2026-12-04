@@ -80,6 +80,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
               <p class="ps-muted">{{ lot.address }}, {{ lot.city }}</p>
               <p class="ps-meta">{{ lot.pricePerHour | number:'1.2-2' }} EUR/h &bull; {{ lot.activeSlots }}/{{ lot.totalSlots }} active slots &bull; {{ lot.images.length }}/5 images</p>
 
+              @if (lot.status === 'PENDING') {
+                <div class="ps-pending-box">
+                  Pending admin approval — not yet visible on the public map.
+                </div>
+              }
+
               @if (lot.status === 'REJECTED' && lot.rejectReason) {
                 <div class="ps-reject-box">
                   <strong>Rejection reason:</strong> {{ lot.rejectReason }}
@@ -146,6 +152,15 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
       &.rejected { background: #fee2e2; color: #991b1b; }
     }
     .ps-meta { font-size: 13px; margin: 8px 0 12px; }
+    .ps-pending-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
     .ps-reject-box {
       background: #fef2f2;
       border: 1px solid #fecaca;

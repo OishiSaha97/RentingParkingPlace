@@ -65,6 +65,16 @@ import { AuthService } from '../../core/services/auth.service';
         <mat-card-actions class="ps-auth-footer">
           <span>Don't have an account? <a routerLink="/register">Register</a></span>
         </mat-card-actions>
+
+        <div class="ps-demo-box">
+          <div class="ps-demo-title">Demo Accounts (1-click fill)</div>
+          <div class="ps-demo-btns">
+            <button mat-stroked-button type="button" (click)="fillDemo('driver1@parking.test', 'Driver@123')">Driver</button>
+            <button mat-stroked-button type="button" (click)="fillDemo('owner1@parking.test', 'Owner@123')">Owner</button>
+            <button mat-stroked-button type="button" (click)="fillDemo('admin@parking.test', 'Admin@123')">Admin</button>
+          </div>
+          <small class="ps-demo-hint">New owner lots start as PENDING and appear on the map after Admin approval.</small>
+        </div>
       </mat-card>
     </div>
   `,
@@ -97,6 +107,17 @@ import { AuthService } from '../../core/services/auth.service';
       font-size: 14px;
       a { color: var(--ps-primary); text-decoration: none; font-weight: 500; }
     }
+    .ps-demo-box {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--ps-border);
+      text-align: center;
+    }
+    .ps-demo-title { font-size: 12px; font-weight: 600; color: var(--ps-muted); margin-bottom: 8px; }
+    .ps-demo-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ps-demo-hint { display: block; font-size: 11px; color: var(--ps-muted); }
   `]
 })
 export class LoginComponent {
@@ -112,6 +133,10 @@ export class LoginComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]]
   });
+
+  fillDemo(email: string, password: string): void {
+    this.form.setValue({ email, password });
+  }
 
   onSubmit(): void {
     if (this.form.invalid) {
