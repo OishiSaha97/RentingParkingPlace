@@ -16,8 +16,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -65,10 +70,23 @@ public class AdminService {
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> listUsers(String q, Role role, int page, int size) {
         int safeSize = LotService.normalizePageSize(size);
-        String safeQuery = (q != null && !q.isBlank()) ? q.trim() : null;
-        Page<User> users = userRepository.searchUsers(
-                safeQuery,
-                role,
+        String safeQuery = (q != null && !q.isBlank()) ? q.trim().toLowerCase() : null;
+        Specification<User> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (safeQuery != null) {
+                String pattern = "%" + safeQuery + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("email")), pattern),
+                        cb.like(cb.lower(root.get("fullName")), pattern)
+                ));
+            }
+            if (role != null) {
+                predicates.add(cb.equal(root.get("role"), role));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+        Page<User> users = userRepository.findAll(
+                spec,
                 PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
         );
         return PageResponse.from(users.map(AuthService::toUserResponse));

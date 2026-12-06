@@ -15,10 +15,13 @@ import com.app.repository.BookingRepository;
 import com.app.repository.LotRepository;
 import com.app.repository.SlotRepository;
 import com.app.repository.UserRepository;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -119,7 +123,27 @@ public class BookingService {
         Sort.Direction direction = "asc".equalsIgnoreCase(dir) ? Sort.Direction.ASC : Sort.Direction.DESC;
         PageRequest pageable = PageRequest.of(Math.max(0, page), safeSize, Sort.by(direction, sortField));
 
-        Page<Booking> bookings = bookingRepository.findMyBookings(userId, status, from, to, pageable);
+        Specification<Booking> spec = (root, query, cb) -> {
+            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
+                root.fetch("lot", JoinType.INNER);
+                root.fetch("slot", JoinType.INNER);
+                root.fetch("user", JoinType.INNER);
+            }
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("user").get("id"), userId));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (from != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("startTime"), from));
+            }
+            if (to != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("startTime"), to));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Booking> bookings = bookingRepository.findAll(spec, pageable);
         return PageResponse.from(bookings.map(bookingMapper::toResponse));
     }
 
@@ -171,7 +195,28 @@ public class BookingService {
         Instant dayStart = date != null ? date.atStartOfDay(java.time.ZoneOffset.UTC).toInstant() : null;
         Instant dayEnd = date != null ? date.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() : null;
 
-        Page<Booking> bookings = bookingRepository.findOwnerBookings(ownerId, lotId, status, dayStart, dayEnd, pageable);
+        Specification<Booking> spec = (root, query, cb) -> {
+            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
+                root.fetch("lot", JoinType.INNER);
+                root.fetch("slot", JoinType.INNER);
+                root.fetch("user", JoinType.INNER);
+            }
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("lot").get("owner").get("id"), ownerId));
+            if (lotId != null) {
+                predicates.add(cb.equal(root.get("lot").get("id"), lotId));
+            }
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (dayStart != null && dayEnd != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("startTime"), dayStart));
+                predicates.add(cb.lessThan(root.get("startTime"), dayEnd));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Booking> bookings = bookingRepository.findAll(spec, pageable);
         return PageResponse.from(bookings.map(bookingMapper::toResponse));
     }
 

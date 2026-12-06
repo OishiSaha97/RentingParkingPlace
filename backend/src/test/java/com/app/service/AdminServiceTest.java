@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -88,9 +89,10 @@ class AdminServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void listUsers_returnsPaginatedUsers() {
         User u = User.builder().id(1L).fullName("Alice").email("a@parking.test").role(Role.DRIVER).enabled(true).build();
-        when(userRepository.searchUsers(eq("alice"), eq(Role.DRIVER), any(Pageable.class)))
+        when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(u)));
 
         PageResponse<UserResponse> res = adminService.listUsers(" alice ", Role.DRIVER, 0, 10);

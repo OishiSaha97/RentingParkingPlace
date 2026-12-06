@@ -123,6 +123,10 @@ public class LotService {
         lot.setCovered(request.covered());
         lot.setEvCharging(request.evCharging());
         lot.setTimezone(resolveTimezone(request.timezone()));
+        if (lot.getStatus() == LotStatus.REJECTED) {
+            lot.setStatus(LotStatus.PENDING);
+            lot.setRejectReason(null);
+        }
 
         lot = lotRepository.save(lot);
         return toLotResponseWithStats(lot);

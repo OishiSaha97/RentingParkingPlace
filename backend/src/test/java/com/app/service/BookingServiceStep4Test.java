@@ -17,10 +17,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -122,5 +127,19 @@ class BookingServiceStep4Test {
         assertThat(count).isEqualTo(5);
         verify(bookingRepository).expirePastConfirmedBookings(any());
         verify(bookingRepository).completePastCheckedInBookings(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void getMyBookings_andGetOwnerBookings_returnPages() {
+        Instant now = Instant.now();
+        Booking b = sampleBooking(2L, BookingStatus.CONFIRMED, now.plus(1, ChronoUnit.HOURS), now.plus(2, ChronoUnit.HOURS));
+        when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(b)));
+
+        assertThat(bookingService.getMyBookings(10L, BookingStatus.CONFIRMED, null, null, "startTime", "asc", 0, 10).content())
+                .hasSize(1);
+        assertThat(bookingService.getOwnerBookings(2L, 1L, BookingStatus.CONFIRMED, LocalDate.now(), 0, 5).content())
+                .hasSize(1);
     }
 }

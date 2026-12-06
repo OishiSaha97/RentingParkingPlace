@@ -190,4 +190,18 @@ class BookingServiceTest {
         assertThat(png[0]).isEqualTo((byte) 0x89);
         assertThat(png[1]).isEqualTo((byte) 0x50);
     }
+
+    @Test
+    void getAvailability_returnsCounts() {
+        ParkingLot lot = ParkingLot.builder().id(1L).status(LotStatus.APPROVED).build();
+        when(lotRepository.findByIdAndStatus(1L, LotStatus.APPROVED)).thenReturn(Optional.of(lot));
+        when(slotRepository.countByLotIdAndActiveTrue(1L)).thenReturn(5);
+        when(bookingRepository.findFreeActiveSlots(eq(1L), any(), any()))
+                .thenReturn(List.of(ParkingSlot.builder().id(1L).build(), ParkingSlot.builder().id(2L).build()));
+
+        Instant start = Instant.now().plus(1, ChronoUnit.HOURS);
+        var avail = bookingService.getAvailability(1L, start, start.plus(2, ChronoUnit.HOURS));
+        assertThat(avail.totalSlots()).isEqualTo(5);
+        assertThat(avail.freeSlots()).isEqualTo(2);
+    }
 }

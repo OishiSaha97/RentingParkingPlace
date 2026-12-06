@@ -155,5 +155,12 @@ class LotServiceTest {
         when(lotRepository.findByIdAndStatus(10L, LotStatus.APPROVED)).thenReturn(Optional.of(lot));
         when(bookingRepository.countOccupiedActiveSlotsNow(eq(10L), any())).thenReturn(2);
         assertThat(lotService.getPublicLotDetail(10L).availableSlotsNow()).isEqualTo(3);
+
+        // Updating a REJECTED lot must reset status to PENDING and clear rejectReason
+        lot.setStatus(LotStatus.REJECTED);
+        lot.setRejectReason("Bad photo");
+        LotResponse resubmitted = lotService.updateLot(2L, 10L, updateReq);
+        assertThat(resubmitted.status()).isEqualTo(LotStatus.PENDING);
+        assertThat(resubmitted.rejectReason()).isNull();
     }
 }
