@@ -5,7 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../services/auth.service';
+import { ThemeService } from '../services/theme.service';
 
 @Component({
   selector: 'app-layout',
@@ -18,7 +20,8 @@ import { AuthService } from '../services/auth.service';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatDividerModule
+    MatDividerModule,
+    MatTooltipModule
   ],
   template: `
     <mat-toolbar class="ps-toolbar">
@@ -53,11 +56,20 @@ import { AuthService } from '../services/auth.service';
         </nav>
 
         <div class="ps-actions">
+          <button
+            mat-icon-button
+            (click)="theme.toggle()"
+            [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+            [matTooltip]="theme.theme() === 'dark' ? 'Light mode' : 'Dark mode'"
+          >
+            <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          </button>
+
           @if (auth.isLoggedIn()) {
-            <button mat-button [matMenuTriggerFor]="userMenu" aria-label="User menu">
-              <mat-icon>account_circle</mat-icon>
-              <span class="desktop-only">{{ auth.currentUser()?.fullName }}</span>
-              <mat-icon>arrow_drop_down</mat-icon>
+            <button mat-button [matMenuTriggerFor]="userMenu" aria-label="User menu" class="ps-user-btn">
+              <span class="ps-avatar">{{ initials() }}</span>
+              <span class="desktop-only ps-user-name">{{ auth.currentUser()?.fullName }}</span>
+              <mat-icon class="ps-caret">arrow_drop_down</mat-icon>
             </button>
             <mat-menu #userMenu="matMenu">
               <div class="ps-menu-header">
@@ -89,7 +101,7 @@ import { AuthService } from '../services/auth.service';
             </mat-menu>
           } @else {
             <a mat-button routerLink="/login">Login</a>
-            <a mat-raised-button color="primary" routerLink="/register">Register</a>
+            <a mat-raised-button color="primary" routerLink="/register">Get started</a>
           }
         </div>
       </div>
@@ -101,13 +113,14 @@ import { AuthService } from '../services/auth.service';
   `,
   styles: [`
     .ps-toolbar {
-      background: #ffffff;
+      background: var(--ps-surface);
       color: var(--ps-text);
       border-bottom: 1px solid var(--ps-border);
       position: sticky;
       top: 0;
       z-index: 1000;
       padding: 0 16px;
+      height: 64px;
     }
     .ps-toolbar-inner {
       display: flex;
@@ -124,8 +137,9 @@ import { AuthService } from '../services/auth.service';
       gap: 10px;
       text-decoration: none;
       color: var(--ps-text);
-      font-weight: 700;
+      font-weight: 800;
       font-size: 18px;
+      letter-spacing: -0.02em;
     }
     .ps-logo {
       display: inline-flex;
@@ -133,26 +147,61 @@ import { AuthService } from '../services/auth.service';
       justify-content: center;
       width: 34px;
       height: 34px;
-      border-radius: 8px;
-      background: var(--ps-primary);
+      border-radius: 10px;
+      background: var(--ps-gradient);
       color: #ffffff;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 18px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
     }
     .ps-nav {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       flex: 1;
+    }
+    .ps-nav a {
+      border-radius: 999px;
+      color: var(--ps-muted);
+      font-weight: 500;
+    }
+    .ps-nav a:hover {
+      color: var(--ps-text);
     }
     .active-link {
       color: var(--ps-primary) !important;
-      background: #eff6ff;
+      background: var(--ps-primary-soft);
     }
     .ps-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+    .ps-user-btn {
+      color: var(--ps-text);
+    }
+    .ps-avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--ps-gradient);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    .ps-user-name {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ps-caret {
+      color: var(--ps-muted);
+      margin-left: 2px;
     }
     .ps-menu-header {
       padding: 8px 16px;
@@ -172,4 +221,14 @@ import { AuthService } from '../services/auth.service';
 })
 export class LayoutComponent {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+
+  initials(): string {
+    const name = this.auth.currentUser()?.fullName?.trim();
+    if (!name) return '?';
+    const parts = name.split(/\s+/);
+    const first = parts[0]?.[0] ?? '';
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+    return (first + last).toUpperCase() || '?';
+  }
 }

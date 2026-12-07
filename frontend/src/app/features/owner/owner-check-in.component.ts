@@ -66,12 +66,6 @@ import { OwnerBookingService } from './owner-booking.service';
     .ps-muted { color: var(--ps-muted); }
     .ps-checkin-card { padding: 24px; margin-top: 16px; }
     .ps-form { display: flex; flex-direction: column; gap: 12px; }
-    .ps-alert {
-      display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 10px; margin-top: 16px;
-      &.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-      &.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-      p { margin: 4px 0 0; font-size: 14px; }
-    }
   `]
 })
 export class OwnerCheckInComponent {

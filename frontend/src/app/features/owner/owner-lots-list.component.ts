@@ -75,7 +75,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
             <mat-card class="ps-owner-lot-card">
               <div class="ps-card-top">
                 <h3>{{ lot.name }}</h3>
-                <span class="ps-status-chip" [class]="lot.status.toLowerCase()">{{ lot.status }}</span>
+                <span class="ps-status-chip" [ngClass]="lot.status.toLowerCase()">{{ lot.status }}</span>
               </div>
               <p class="ps-muted">{{ lot.address }}, {{ lot.city }}</p>
               <p class="ps-meta">{{ lot.pricePerHour | number:'1.2-2' }} EUR/h &bull; {{ lot.activeSlots }}/{{ lot.totalSlots }} active slots &bull; {{ lot.images.length }}/5 images</p>
@@ -142,31 +142,22 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
       gap: 8px;
       h3 { margin: 0; font-size: 17px; }
     }
-    .ps-status-chip {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      &.pending { background: #fef3c7; color: #92400e; }
-      &.approved { background: #dcfce7; color: #166534; }
-      &.rejected { background: #fee2e2; color: #991b1b; }
-    }
     .ps-meta { font-size: 13px; margin: 8px 0 12px; }
     .ps-pending-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
+      background: var(--ps-warning-bg);
+      border: 1px solid var(--ps-warning);
+      color: var(--ps-warning-text);
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: var(--ps-radius-sm);
       font-size: 13px;
       margin-bottom: 12px;
     }
     .ps-reject-box {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
+      background: var(--ps-danger-bg);
+      border: 1px solid var(--ps-danger);
+      color: var(--ps-danger-text);
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: var(--ps-radius-sm);
       font-size: 13px;
       margin-bottom: 12px;
     }

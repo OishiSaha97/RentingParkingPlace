@@ -80,7 +80,7 @@ import { BookingService } from './booking.service';
                   <p class="ps-time">{{ b.startTime | date:'short' }} &rarr; {{ b.endTime | date:'short' }}</p>
                 </div>
                 <div class="ps-right">
-                  <span class="ps-status-chip" [class]="b.status.toLowerCase()">{{ b.status }}</span>
+                  <span class="ps-status-chip" [ngClass]="b.status.toLowerCase()">{{ b.status }}</span>
                   <strong class="ps-price">{{ b.totalPrice | number:'1.2-2' }} EUR</strong>
                   <a mat-stroked-button color="primary" [routerLink]="['/bookings', b.id]">View QR & Details</a>
                 </div>
@@ -108,14 +108,6 @@ import { BookingService } from './booking.service';
     .ps-time { margin: 6px 0 0; font-size: 13px; font-weight: 500; }
     .ps-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .ps-price { color: var(--ps-primary); }
-    .ps-status-chip {
-      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      &.confirmed { background: #dbeafe; color: #1e40af; }
-      &.checked_in { background: #dcfce7; color: #166534; }
-      &.completed { background: #e2e8f0; color: #334155; }
-      &.cancelled { background: #fee2e2; color: #991b1b; }
-      &.expired { background: #fef3c7; color: #92400e; }
-    }
     .ps-empty-card { padding: 40px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   `]
 })

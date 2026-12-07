@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -20,98 +21,87 @@ import { AuthService } from '../../core/services/auth.service';
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
     MatSnackBarModule
   ],
   template: `
-    <div class="ps-auth-container">
-      <mat-card class="ps-auth-card">
-        <mat-card-header>
-          <mat-card-title>Sign in to ParkingSlot</mat-card-title>
-          <mat-card-subtitle>Find, book, or manage parking spaces</mat-card-subtitle>
-        </mat-card-header>
+    <div class="ps-auth-shell">
+      <aside class="ps-auth-brand">
+        <a routerLink="/" class="ps-auth-logo">
+          <span class="ps-logo">P</span>
+          <span>ParkingSlot</span>
+        </a>
+        <h1>Find parking in seconds</h1>
+        <p>Book a guaranteed spot, get a QR code, and drive straight in.</p>
+        <ul class="ps-auth-points">
+          <li><mat-icon>check_circle</mat-icon> Real-time availability near you</li>
+          <li><mat-icon>check_circle</mat-icon> One-tap booking with a QR pass</li>
+          <li><mat-icon>check_circle</mat-icon> Own a lot? Manage it in one place</li>
+        </ul>
+      </aside>
 
-        <mat-card-content>
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="ps-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Email</mat-label>
-              <input matInput type="email" formControlName="email" autocomplete="email">
-              @if (form.controls.email.hasError('required') && form.controls.email.touched) {
-                <mat-error>Email is required</mat-error>
-              }
-              @if (form.controls.email.hasError('email') && form.controls.email.touched) {
-                <mat-error>Enter a valid email address</mat-error>
-              }
-            </mat-form-field>
+      <div class="ps-auth-main">
+        <mat-card class="ps-auth-card">
+          <mat-card-header>
+            <mat-card-title>Welcome back</mat-card-title>
+            <mat-card-subtitle>Sign in to find, book, or manage parking</mat-card-subtitle>
+          </mat-card-header>
 
-            <mat-form-field appearance="outline">
-              <mat-label>Password</mat-label>
-              <input matInput type="password" formControlName="password" autocomplete="current-password">
-              @if (form.controls.password.hasError('required') && form.controls.password.touched) {
-                <mat-error>Password is required</mat-error>
-              }
-            </mat-form-field>
+          <mat-card-content>
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="ps-form">
+              <mat-form-field appearance="outline">
+                <mat-label>Email</mat-label>
+                <input matInput type="email" formControlName="email" autocomplete="email">
+                @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+                  <mat-error>Email is required</mat-error>
+                }
+                @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+                  <mat-error>Enter a valid email address</mat-error>
+                }
+              </mat-form-field>
 
-            <button mat-raised-button color="primary" type="submit" [disabled]="loading()" class="ps-submit-btn">
-              @if (loading()) {
-                <mat-spinner diameter="20"></mat-spinner>
-              } @else {
-                Login
-              }
-            </button>
-          </form>
-        </mat-card-content>
+              <mat-form-field appearance="outline">
+                <mat-label>Password</mat-label>
+                <input matInput type="password" formControlName="password" autocomplete="current-password">
+                @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+                  <mat-error>Password is required</mat-error>
+                }
+              </mat-form-field>
 
-        <mat-card-actions class="ps-auth-footer">
-          <span>Don't have an account? <a routerLink="/register">Register</a></span>
-        </mat-card-actions>
+              <button mat-raised-button color="primary" type="submit" [disabled]="loading()" class="ps-submit-btn">
+                @if (loading()) {
+                  <mat-spinner diameter="20"></mat-spinner>
+                } @else {
+                  Login
+                }
+              </button>
+            </form>
+          </mat-card-content>
 
-        <div class="ps-demo-box">
-          <div class="ps-demo-title">Demo Accounts (1-click fill)</div>
-          <div class="ps-demo-btns">
-            <button mat-stroked-button type="button" (click)="fillDemo('driver1@parking.test', 'Driver@123')">Driver</button>
-            <button mat-stroked-button type="button" (click)="fillDemo('owner1@parking.test', 'Owner@123')">Owner</button>
-            <button mat-stroked-button type="button" (click)="fillDemo('admin@parking.test', 'Admin@123')">Admin</button>
+          <mat-card-actions class="ps-auth-footer">
+            <span>Don't have an account? <a routerLink="/register">Create one</a></span>
+          </mat-card-actions>
+
+          <div class="ps-demo-box">
+            <div class="ps-demo-title">Demo Accounts (1-click fill)</div>
+            <div class="ps-demo-btns">
+              <button mat-stroked-button type="button" (click)="fillDemo('driver1@parking.test', 'Driver@123')">Driver</button>
+              <button mat-stroked-button type="button" (click)="fillDemo('owner1@parking.test', 'Owner@123')">Owner</button>
+              <button mat-stroked-button type="button" (click)="fillDemo('admin@parking.test', 'Admin@123')">Admin</button>
+            </div>
+            <small class="ps-demo-hint">New owner lots start as PENDING and appear on the map after Admin approval.</small>
           </div>
-          <small class="ps-demo-hint">New owner lots start as PENDING and appear on the map after Admin approval.</small>
-        </div>
-      </mat-card>
+        </mat-card>
+      </div>
     </div>
   `,
   styles: [`
-    .ps-auth-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: calc(100vh - 80px);
-      padding: 16px;
-    }
-    .ps-auth-card {
-      max-width: 420px;
-      width: 100%;
-      padding: 24px;
-    }
-    .ps-form {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 16px;
-    }
-    .ps-submit-btn {
-      height: 44px;
-      font-weight: 600;
-    }
-    .ps-auth-footer {
-      justify-content: center;
-      padding-top: 8px;
-      font-size: 14px;
-      a { color: var(--ps-primary); text-decoration: none; font-weight: 500; }
-    }
     .ps-demo-box {
       margin-top: 16px;
       padding: 12px;
-      border-radius: 8px;
-      background: #f8fafc;
+      border-radius: var(--ps-radius-sm);
+      background: var(--ps-surface-2);
       border: 1px solid var(--ps-border);
       text-align: center;
     }

@@ -178,7 +178,7 @@ import { LotService } from './lot.service';
                       @if (lot.covered) { <span class="ps-badge">Covered</span> }
                       @if (lot.evCharging) { <span class="ps-badge ev">EV</span> }
                       @if (lot.open24h) { <span class="ps-badge">24h</span> }
-                      <span class="ps-availability" [class]="availabilityClass(lot)">
+                      <span class="ps-availability" [ngClass]="availabilityClass(lot)">
                         {{ lot.availableSlotsNow }}/{{ lot.totalSlots }} free
                       </span>
                     </div>
@@ -213,7 +213,7 @@ import { LotService } from './lot.service';
   `,
   styles: [`
     .ps-map-toolbar {
-      background: #ffffff;
+      background: var(--ps-surface);
       border-bottom: 1px solid var(--ps-border);
       padding: 12px 16px;
     }
@@ -290,7 +290,7 @@ import { LotService } from './lot.service';
     }
     .ps-lot-card.selected {
       border-color: var(--ps-primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
+      box-shadow: var(--ps-ring) !important;
     }
     .ps-lot-card-body {
       display: flex;
@@ -304,7 +304,7 @@ import { LotService } from './lot.service';
       flex-shrink: 0;
     }
     .ps-thumb-placeholder {
-      background: #e2e8f0;
+      background: var(--ps-surface-2);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -343,28 +343,6 @@ import { LotService } from './lot.service';
       align-items: center;
       margin-bottom: 10px;
     }
-    .ps-badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      color: var(--ps-text);
-      font-weight: 500;
-    }
-    .ps-badge.ev {
-      background: #dcfce7;
-      color: #166534;
-    }
-    .ps-availability {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .ps-availability.high { background: #dcfce7; color: #166534; }
-    .ps-availability.med { background: #fef3c7; color: #92400e; }
-    .ps-availability.low { background: #fee2e2; color: #991b1b; }
-    .ps-availability.none { background: #e2e8f0; color: #475569; }
     .ps-card-actions {
       display: flex;
       justify-content: flex-end;

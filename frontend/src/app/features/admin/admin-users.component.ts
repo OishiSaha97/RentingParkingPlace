@@ -122,11 +122,6 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
       th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--ps-border); }
       th { color: var(--ps-muted); font-size: 12px; text-transform: uppercase; }
     }
-    .ps-badge {
-      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      background: #dcfce7; color: #166534;
-      &.disabled { background: #fee2e2; color: #991b1b; }
-    }
     .ps-state-card { padding: 32px; text-align: center; }
   `]
 })

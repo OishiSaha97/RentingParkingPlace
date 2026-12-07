@@ -22,6 +22,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `DONE`, `BROKEN`, `REMOVED`.
 | 3 | Booking and QR Code | DONE | no (autonomous run) | 2026-12-01 |
 | 4 | Owner Dashboard, Check-in and Admin | DONE | no (autonomous run) | 2026-12-01 |
 | 5 | Quality, CI/CD, Polish and Documentation | DONE | no (autonomous run) | 2026-12-01 |
+| 6 | Modern UI Redesign & Dark Mode | DONE | no (not yet manually verified) | 2026-12-07 |
 
 ## 3. Feature Registry
 
@@ -73,6 +74,7 @@ Columns: ID, feature, step, depends on (feature IDs), main files (fill in when b
 | F-42 | UI polish and responsive review | 5 | all | styles.scss, all feature components | ng lint, ng build --configuration production | DONE |
 | F-43 | CI final (cache, coverage artifact, docker build) | 5 | F-10 | .github/workflows/ci.yml | YAML validated | DONE |
 | F-44 | README, architecture diagram, docs | 5 | all | README.md | - | DONE |
+| F-45 | Modern UI redesign (design system, light/dark theme, gradient accent, split auth) | 6 | F-09, F-17..F-20, F-27..F-30, F-37, F-38 | styles.scss, theme.service.ts, index.html, layout, all feature components | theme.service.spec, ng build prod, ng test, ng lint | DONE |
 
 ## 4. API Registry
 
@@ -161,7 +163,7 @@ Backend: `mvn -B verify` must be fully green. Frontend: `ng test --watch=false` 
 - [ ] R-11 Swagger lists all endpoints
 - [ ] R-12 CI workflow is valid and green
 
-Result of the last run: 2026-12-01, Step 5: Backend `mvn -B verify` passed (55 unit/slice tests passed, 3 Testcontainers tests skipped locally due to no Docker; JaCoCo >= 70% service check passed). Frontend `ng lint`, `ng test --watch=false --browsers=ChromeHeadless` (16/16 passed), and `ng build --configuration production` passed. Docker Compose (`R-01`) not executed locally because Docker is not installed.
+Result of the last run: 2026-12-07, Step 6: Frontend `ng build --configuration production` passed, `ng lint` passed, `ng test --watch=false --browsers=ChromeHeadless` 19/19 passed (16 existing + 3 new theme tests). Backend unchanged in this step, so `mvn -B verify` not re-run. Docker Compose (`R-01`) not executed locally because Docker is not installed. (Prior run 2026-12-01 Step 5: backend `mvn -B verify` passed — 55 tests, 3 skipped, JaCoCo ≥ 70%.)
 
 ## 8. Known Issues and Regressions
 
@@ -175,6 +177,7 @@ Format: date | step | task | files changed | tests run and result | impact notes
 
 | Date | Step | Task | Files changed | Tests and result | Impact notes |
 |---|---|---|---|---|---|
+| 2026-12-07 | 6 | Modern UI redesign + dark mode | styles.scss (design system + Material light/dark themes), theme.service.ts (+spec), index.html (FOUC guard), layout.component.ts (navbar, theme toggle, avatar), login/register (split hero), map/lot-detail/bookings/owner/admin components (theme-aware chips/badges/tables) | ng build --configuration production OK, ng lint OK, ng test 19/19 passed (3 new theme tests) | Fixed latent `[class]`->`[ngClass]` bug (pills/chips lost their base class); regenerated package-lock.json so `npm ci` no longer fails on chokidar version mismatch |
 | 2026-12-01 | 5 | Step 5 | Removed TempTestController, added JaCoCo >= 70% check, finalized ci.yml & README.md, added service unit tests | mvn verify (55 passed, 3 skipped, JaCoCo passed), ng lint passed, ng test (16 passed), ng build prod ok | All 44 features DONE |
 | 2026-12-01 | 4 | Step 4 | DashboardService, BookingScheduler, AdminService, SlotService, Angular owner/admin pages | mvn verify (51 passed, 3 skipped), ng test (16 passed), ng build ok | Slot deactivation & user disablement now guard active bookings & tokens |
 | 2026-12-01 | 3 | Step 3 | BookingService, QrService, BookingController, LotDetailComponent, MyBookingsComponent, BookingDetailComponent | mvn verify (41 passed, 3 skipped), ng test (12 passed), ng build ok | Search & lot detail now subtract active bookings |

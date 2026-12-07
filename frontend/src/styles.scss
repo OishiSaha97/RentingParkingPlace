@@ -2,6 +2,9 @@
 
 @include mat.core();
 
+// ---------------------------------------------------------------------------
+// Brand palettes — electric blue primary with a cyan accent (clean + bold)
+// ---------------------------------------------------------------------------
 $parkingslot-primary: mat.m2-define-palette((
   50: #eff6ff,
   100: #dbeafe,
@@ -12,7 +15,7 @@ $parkingslot-primary: mat.m2-define-palette((
   600: #1d4ed8,
   700: #1e40af,
   800: #1e3a8a,
-  900: #1e3a8a,
+  900: #172554,
   contrast: (
     50: #0f172a,
     100: #0f172a,
@@ -27,36 +30,107 @@ $parkingslot-primary: mat.m2-define-palette((
   )
 ));
 
-$parkingslot-accent: mat.m2-define-palette(mat.$m2-green-palette, 600);
+$parkingslot-accent: mat.m2-define-palette(mat.$m2-cyan-palette, 600);
 $parkingslot-warn: mat.m2-define-palette(mat.$m2-red-palette, 600);
 
-$parkingslot-theme: mat.m2-define-light-theme((
+$parkingslot-typography: mat.m2-define-typography-config(
+  $font-family: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+);
+
+$parkingslot-light-theme: mat.m2-define-light-theme((
   color: (
     primary: $parkingslot-primary,
     accent: $parkingslot-accent,
     warn: $parkingslot-warn,
   ),
-  typography: mat.m2-define-typography-config(
-    $font-family: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  ),
+  typography: $parkingslot-typography,
   density: 0
 ));
 
-@include mat.all-component-themes($parkingslot-theme);
+$parkingslot-dark-theme: mat.m2-define-dark-theme((
+  color: (
+    primary: $parkingslot-primary,
+    accent: $parkingslot-accent,
+    warn: $parkingslot-warn,
+  ),
+  typography: $parkingslot-typography,
+  density: 0
+));
 
-:root {
-  --ps-primary: #2563EB;
-  --ps-success: #16A34A;
-  --ps-warning: #F59E0B;
-  --ps-danger: #DC2626;
-  --ps-bg: #F8FAFC;
-  --ps-text: #0F172A;
-  --ps-muted: #64748B;
-  --ps-border: #E2E8F0;
-  --ps-radius: 12px;
-  --ps-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+@include mat.all-component-themes($parkingslot-light-theme);
+
+html[data-theme='dark'] {
+  @include mat.all-component-colors($parkingslot-dark-theme);
 }
 
+// ---------------------------------------------------------------------------
+// Design tokens
+// ---------------------------------------------------------------------------
+:root {
+  color-scheme: light;
+  --ps-primary: #2563eb;
+  --ps-primary-strong: #1d4ed8;
+  --ps-primary-soft: #eff6ff;
+  --ps-accent: #06b6d4;
+  --ps-gradient: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+  --ps-success: #16a34a;
+  --ps-warning: #f59e0b;
+  --ps-danger: #dc2626;
+
+  --ps-bg: #f6f8fb;
+  --ps-surface: #ffffff;
+  --ps-surface-2: #f1f5f9;
+  --ps-text: #0f172a;
+  --ps-muted: #64748b;
+  --ps-border: #e2e8f0;
+  --ps-border-strong: #cbd5e1;
+
+  --ps-radius: 16px;
+  --ps-radius-sm: 10px;
+  --ps-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --ps-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --ps-ring: 0 0 0 3px rgba(37, 99, 235, 0.18);
+
+  --ps-info-bg: #eff6ff;    --ps-info-text: #1e40af;
+  --ps-success-bg: #dcfce7; --ps-success-text: #166534;
+  --ps-warning-bg: #fef3c7; --ps-warning-text: #92400e;
+  --ps-danger-bg: #fee2e2;  --ps-danger-text: #991b1b;
+  --ps-neutral-bg: #e2e8f0; --ps-neutral-text: #334155;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --ps-primary: #60a5fa;
+  --ps-primary-strong: #93c5fd;
+  --ps-primary-soft: rgba(59, 130, 246, 0.16);
+  --ps-accent: #22d3ee;
+  --ps-gradient: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
+  --ps-success: #4ade80;
+  --ps-warning: #fbbf24;
+  --ps-danger: #f87171;
+
+  --ps-bg: #0b1220;
+  --ps-surface: #111b2e;
+  --ps-surface-2: #1a2740;
+  --ps-text: #f1f5f9;
+  --ps-muted: #94a3b8;
+  --ps-border: #223049;
+  --ps-border-strong: #33415c;
+
+  --ps-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.45);
+  --ps-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ps-ring: 0 0 0 3px rgba(96, 165, 250, 0.28);
+
+  --ps-info-bg: rgba(59, 130, 246, 0.18);    --ps-info-text: #93c5fd;
+  --ps-success-bg: rgba(34, 197, 94, 0.18);  --ps-success-text: #86efac;
+  --ps-warning-bg: rgba(245, 158, 11, 0.18); --ps-warning-text: #fcd34d;
+  --ps-danger-bg: rgba(239, 68, 68, 0.18);   --ps-danger-text: #fca5a5;
+  --ps-neutral-bg: #1e293b;                  --ps-neutral-text: #cbd5e1;
+}
+
+// ---------------------------------------------------------------------------
+// Base
+// ---------------------------------------------------------------------------
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -70,20 +144,50 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+  color: var(--ps-text);
+}
+
+a {
+  color: var(--ps-primary);
+}
+
+// ---------------------------------------------------------------------------
+// Material surface refinements
+// ---------------------------------------------------------------------------
 .mat-mdc-card {
   border-radius: var(--ps-radius) !important;
   box-shadow: var(--ps-shadow) !important;
   border: 1px solid var(--ps-border);
+  background-color: var(--ps-surface);
+  color: var(--ps-text);
 }
 
+.mat-mdc-raised-button.mat-primary:not(:disabled) {
+  background-image: var(--ps-gradient);
+}
+
+// ---------------------------------------------------------------------------
+// Layout helpers
+// ---------------------------------------------------------------------------
 .ps-container {
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px;
 }
 
+.ps-muted {
+  color: var(--ps-muted);
+}
+
 .ps-skeleton {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(
+    90deg,
+    var(--ps-surface-2) 25%,
+    var(--ps-surface) 50%,
+    var(--ps-surface-2) 75%
+  );
   background-size: 200% 100%;
   animation: ps-shimmer 1.4s infinite;
   border-radius: 8px;
@@ -94,12 +198,265 @@ html, body {
   100% { background-position: -200% 0; }
 }
 
+// ---------------------------------------------------------------------------
+// Badges & status chips (shared, theme-aware)
+// ---------------------------------------------------------------------------
+.ps-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--ps-neutral-bg);
+  color: var(--ps-neutral-text);
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.price {
+    background: var(--ps-info-bg);
+    color: var(--ps-info-text);
+    font-weight: 600;
+  }
+  &.ev {
+    background: var(--ps-success-bg);
+    color: var(--ps-success-text);
+  }
+  &.disabled {
+    background: var(--ps-danger-bg);
+    color: var(--ps-danger-text);
+  }
+}
+
+.ps-status-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.confirmed, &.approved { background: var(--ps-info-bg); color: var(--ps-info-text); }
+  &.checked_in { background: var(--ps-success-bg); color: var(--ps-success-text); }
+  &.completed { background: var(--ps-neutral-bg); color: var(--ps-neutral-text); }
+  &.cancelled, &.rejected { background: var(--ps-danger-bg); color: var(--ps-danger-text); }
+  &.expired, &.pending { background: var(--ps-warning-bg); color: var(--ps-warning-text); }
+}
+
+.ps-availability {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+
+  &.high { background: var(--ps-success-bg); color: var(--ps-success-text); }
+  &.med { background: var(--ps-warning-bg); color: var(--ps-warning-text); }
+  &.low { background: var(--ps-danger-bg); color: var(--ps-danger-text); }
+  &.none { background: var(--ps-neutral-bg); color: var(--ps-neutral-text); }
+}
+
+// ---------------------------------------------------------------------------
+// Tables
+// ---------------------------------------------------------------------------
+.ps-table-wrap {
+  overflow-x: auto;
+}
+
+.ps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th, td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--ps-border);
+  }
+  th {
+    color: var(--ps-muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  code {
+    background: var(--ps-surface-2);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--ps-text);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// State / empty / alert blocks
+// ---------------------------------------------------------------------------
+.ps-state-card,
+.ps-empty-card {
+  padding: 40px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--ps-text);
+
+  mat-icon {
+    font-size: 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--ps-muted);
+  }
+}
+
+.ps-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--ps-radius-sm);
+  margin-top: 16px;
+  border: 1px solid transparent;
+
+  &.error { background: var(--ps-danger-bg); color: var(--ps-danger-text); border-color: var(--ps-danger); }
+  &.success { background: var(--ps-success-bg); color: var(--ps-success-text); border-color: var(--ps-success); }
+
+  p { margin: 4px 0 0; font-size: 14px; }
+}
+
+// ---------------------------------------------------------------------------
+// Auth shell (split hero + form)
+// ---------------------------------------------------------------------------
+.ps-auth-shell {
+  display: grid;
+  grid-template-columns: minmax(300px, 440px) 1fr;
+  min-height: calc(100vh - 64px);
+}
+
+.ps-auth-brand {
+  position: relative;
+  overflow: hidden;
+  background: var(--ps-gradient);
+  color: #ffffff;
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  h1 {
+    color: #ffffff;
+    font-size: 30px;
+    line-height: 1.2;
+    margin: 24px 0 12px;
+  }
+  p {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 24px;
+  }
+}
+
+.ps-auth-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.ps-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 18px;
+  backdrop-filter: blur(4px);
+}
+
+.ps-auth-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.95);
+  }
+}
+
+.ps-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+.ps-auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+}
+
+.ps-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.ps-submit-btn {
+  height: 46px;
+  font-weight: 600;
+}
+
+.ps-auth-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  font-size: 14px;
+  color: var(--ps-muted);
+
+  a { color: var(--ps-primary); text-decoration: none; font-weight: 500; }
+}
+
+@media (max-width: 840px) {
+  .ps-auth-shell {
+    grid-template-columns: 1fr;
+  }
+  .ps-auth-brand {
+    display: none;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Snackbar variants
+// ---------------------------------------------------------------------------
 .ps-snackbar-success {
-  --mdc-snackbar-container-color: #16A34A;
+  --mdc-snackbar-container-color: #16a34a;
   --mdc-snackbar-supporting-text-color: #ffffff;
 }
 
 .ps-snackbar-error {
-  --mdc-snackbar-container-color: #DC2626;
+  --mdc-snackbar-container-color: #dc2626;
   --mdc-snackbar-supporting-text-color: #ffffff;
 }

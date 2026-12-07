@@ -201,7 +201,7 @@ import { BookingService } from '../bookings/booking.service';
     .ps-no-image {
       height: 220px;
       border-radius: var(--ps-radius);
-      background: #e2e8f0;
+      background: var(--ps-surface-2);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -223,15 +223,6 @@ import { BookingService } from '../bookings/booking.service';
       gap: 8px;
       margin: 16px 0;
     }
-    .ps-badge {
-      font-size: 13px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #f1f5f9;
-      font-weight: 500;
-    }
-    .ps-badge.price { background: #dbeafe; color: #1e40af; font-weight: 600; }
-    .ps-badge.ev { background: #dcfce7; color: #166534; }
     .ps-mini-map {
       height: 220px;
       border-radius: 8px;
@@ -245,19 +236,19 @@ import { BookingService } from '../bookings/booking.service';
       justify-content: space-between;
       align-items: center;
       padding: 12px;
-      background: #f8fafc;
-      border-radius: 8px;
+      background: var(--ps-surface-2);
+      border-radius: var(--ps-radius-sm);
       border: 1px solid var(--ps-border);
       strong { color: var(--ps-primary); font-size: 18px; }
     }
     .ps-avail-banner {
       padding: 8px 12px;
-      border-radius: 8px;
-      background: #dcfce7;
-      color: #166534;
+      border-radius: var(--ps-radius-sm);
+      background: var(--ps-success-bg);
+      color: var(--ps-success-text);
       font-size: 13px;
       font-weight: 500;
-      &.none { background: #fee2e2; color: #991b1b; }
+      &.none { background: var(--ps-danger-bg); color: var(--ps-danger-text); }
     }
     .ps-booking-actions {
       display: flex;

@@ -95,7 +95,7 @@ import { OwnerLotService } from './owner-lot.service';
                     <td>{{ b.vehiclePlate }}</td>
                     <td>{{ b.startTime | date:'short' }} - {{ b.endTime | date:'shortTime' }}</td>
                     <td>{{ b.totalPrice | number:'1.2-2' }} EUR</td>
-                    <td><span class="ps-status-chip" [class]="b.status.toLowerCase()">{{ b.status }}</span></td>
+                    <td><span class="ps-status-chip" [ngClass]="b.status.toLowerCase()">{{ b.status }}</span></td>
                   </tr>
                 }
               </tbody>
@@ -121,14 +121,6 @@ import { OwnerLotService } from './owner-lot.service';
       width: 100%; border-collapse: collapse; font-size: 14px;
       th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--ps-border); }
       th { color: var(--ps-muted); font-size: 12px; text-transform: uppercase; }
-    }
-    .ps-status-chip {
-      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      &.confirmed { background: #dbeafe; color: #1e40af; }
-      &.checked_in { background: #dcfce7; color: #166534; }
-      &.completed { background: #e2e8f0; color: #334155; }
-      &.cancelled { background: #fee2e2; color: #991b1b; }
-      &.expired { background: #fef3c7; color: #92400e; }
     }
     .ps-state-card { padding: 32px; text-align: center; }
   `]

@@ -56,7 +56,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
               <div class="ps-details">
                 <div class="ps-header-row">
                   <h1>{{ b.lotName }}</h1>
-                  <span class="ps-status-chip" [class]="b.status.toLowerCase()">{{ b.status }}</span>
+                  <span class="ps-status-chip" [ngClass]="b.status.toLowerCase()">{{ b.status }}</span>
                 </div>
                 <p class="ps-muted">{{ b.lotAddress }}, {{ b.lotCity }}</p>
 
@@ -123,14 +123,14 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
       align-items: center;
       text-align: center;
       padding: 16px;
-      background: #f8fafc;
-      border-radius: 12px;
+      background: var(--ps-surface-2);
+      border-radius: var(--ps-radius-sm);
       border: 1px solid var(--ps-border);
     }
     .ps-qr-img { width: 220px; height: 220px; }
     .ps-qr-skeleton { width: 220px; height: 220px; }
     .ps-code-label { margin: 12px 0 4px; font-size: 12px; color: var(--ps-muted); }
-    .ps-code { font-size: 12px; word-break: break-all; background: #e2e8f0; padding: 4px 8px; border-radius: 6px; }
+    .ps-code { font-size: 12px; word-break: break-all; background: var(--ps-neutral-bg); color: var(--ps-neutral-text); padding: 4px 8px; border-radius: 6px; }
     .ps-header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; h1 { margin: 0; } }
     .ps-muted { color: var(--ps-muted); margin-top: 4px; }
     .ps-info-grid {
@@ -142,14 +142,6 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
     .ps-label { display: block; font-size: 12px; color: var(--ps-muted); margin-bottom: 2px; }
     .ps-price { color: var(--ps-primary); font-size: 18px; }
     .ps-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
-    .ps-status-chip {
-      font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;
-      &.confirmed { background: #dbeafe; color: #1e40af; }
-      &.checked_in { background: #dcfce7; color: #166534; }
-      &.completed { background: #e2e8f0; color: #334155; }
-      &.cancelled { background: #fee2e2; color: #991b1b; }
-      &.expired { background: #fef3c7; color: #92400e; }
-    }
     .ps-state-card { padding: 40px 16px; text-align: center; margin-top: 16px; }
     @media (max-width: 768px) {
       .ps-confirm-grid { grid-template-columns: 1fr; }
