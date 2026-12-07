@@ -1,18 +1,19 @@
 package com.app.service;
 
 import com.app.config.AppProperties;
-import com.app.dto.request.LoginRequest;
-import com.app.dto.request.RefreshRequest;
-import com.app.dto.request.RegisterRequest;
+import com.app.dto.request.*;
 import com.app.dto.response.AuthResponse;
-import com.app.entity.RefreshToken;
-import com.app.entity.Role;
-import com.app.entity.User;
+import com.app.dto.response.ResetTokenResponse;
+import com.app.dto.response.SecurityQuestionPrompt;
+import com.app.entity.*;
 import com.app.exception.BadRequestException;
 import com.app.exception.ConflictException;
+import com.app.exception.TooManyRequestsException;
 import com.app.exception.UnauthorizedException;
+import com.app.repository.PasswordResetTokenRepository;
 import com.app.repository.RefreshTokenRepository;
 import com.app.repository.UserRepository;
+import com.app.repository.UserSecurityQuestionRepository;
 import com.app.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +43,12 @@ class AuthServiceTest {
     private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
+    private UserSecurityQuestionRepository securityQuestionRepository;
+
+    @Mock
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -53,7 +61,10 @@ class AuthServiceTest {
         AppProperties props = new AppProperties();
         props.getJwt().setAccessMinutes(15);
         props.getJwt().setRefreshDays(7);
-        authService = new AuthService(userRepository, refreshTokenRepository, passwordEncoder, jwtService, props);
+        authService = new AuthService(
+                userRepository, refreshTokenRepository, securityQuestionRepository,
+                passwordResetTokenRepository, passwordEncoder, jwtService, props
+        );
     }
 
     @Test
@@ -184,5 +195,61 @@ class AuthServiceTest {
 
         assertThat(existing.isRevoked()).isTrue();
         verify(refreshTokenRepository).save(existing);
+    }
+
+    @Test
+    void forgotPasswordFlow_verifiesAnswersAndLocksAfter5Failures() {
+        User user = User.builder().id(1L).email("alice@example.com").enabled(true).build();
+        UserSecurityQuestion q1 = UserSecurityQuestion.builder().id(11L).user(user).questionText("Q1").answerHash("h1").build();
+        UserSecurityQuestion q2 = UserSecurityQuestion.builder().id(12L).user(user).questionText("Q2").answerHash("h2").build();
+        UserSecurityQuestion q3 = UserSecurityQuestion.builder().id(13L).user(user).questionText("Q3").answerHash("h3").build();
+
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
+        when(securityQuestionRepository.findByUserId(1L)).thenReturn(List.of(q1, q2, q3));
+
+        List<SecurityQuestionPrompt> prompts = authService.getSecurityQuestionsForReset("alice@example.com");
+        assertThat(prompts).hasSize(3);
+
+        // Wrong answers 5 times -> locks for 1 hour
+        when(passwordEncoder.matches(any(), any())).thenReturn(false);
+        ForgotPasswordVerifyRequest wrongReq = new ForgotPasswordVerifyRequest("alice@example.com", List.of(
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(11L, "wrong"),
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(12L, "wrong"),
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(13L, "wrong")
+        ));
+
+        for (int i = 0; i < 4; i++) {
+            assertThatThrownBy(() -> authService.verifySecurityAnswers(wrongReq))
+                    .isInstanceOf(UnauthorizedException.class);
+        }
+        assertThatThrownBy(() -> authService.verifySecurityAnswers(wrongReq))
+                .isInstanceOf(TooManyRequestsException.class);
+        assertThat(user.getResetLockedUntil()).isNotNull();
+
+        // Clear lock and verify correct answers issue token and reset password
+        user.setResetLockedUntil(null);
+        when(passwordEncoder.matches("ans1", "h1")).thenReturn(true);
+        when(passwordEncoder.matches("ans2", "h2")).thenReturn(true);
+        when(passwordEncoder.matches("ans3", "h3")).thenReturn(true);
+        when(passwordResetTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ResetTokenResponse tokenRes = authService.verifySecurityAnswers(new ForgotPasswordVerifyRequest("alice@example.com", List.of(
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(11L, " Ans1 "),
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(12L, "ans2"),
+                new ForgotPasswordVerifyRequest.SecurityAnswerItem(13L, "ans3")
+        )));
+        assertThat(tokenRes.resetToken()).isNotBlank();
+
+        PasswordResetToken storedToken = PasswordResetToken.builder()
+                .user(user).tokenHash(AuthService.sha256(tokenRes.resetToken()))
+                .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES)).used(false).build();
+        when(passwordResetTokenRepository.findByTokenHash(AuthService.sha256(tokenRes.resetToken())))
+                .thenReturn(Optional.of(storedToken));
+        when(passwordEncoder.encode("NewSecret123")).thenReturn("new-hash");
+
+        authService.resetPassword(new ForgotPasswordResetRequest(tokenRes.resetToken(), "NewSecret123"));
+        assertThat(storedToken.isUsed()).isTrue();
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        verify(refreshTokenRepository).revokeAllByUserId(1L);
     }
 }

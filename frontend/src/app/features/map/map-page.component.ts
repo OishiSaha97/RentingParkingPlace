@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -23,6 +23,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import * as L from 'leaflet';
 import { environment } from '../../../environments/environment';
 import { LotSearchItemResponse } from '../../core/models/lot.models';
+import { AuthService } from '../../core/services/auth.service';
 import { LotService } from './lot.service';
 
 @Component({
@@ -154,6 +155,7 @@ import { LotService } from './lot.service';
           <div class="ps-cards">
             @for (lot of lots(); track lot.id) {
               <mat-card
+                [id]="'lot-card-' + lot.id"
                 class="ps-lot-card"
                 [class.selected]="selectedLotId() === lot.id"
                 (click)="selectLot(lot)"
@@ -183,16 +185,18 @@ import { LotService } from './lot.service';
                       </span>
                     </div>
 
-                    <div class="ps-card-actions">
-                      <a
-                        mat-raised-button
-                        color="primary"
-                        [routerLink]="['/lots', lot.id]"
-                        (click)="$event.stopPropagation()"
-                      >
-                        View & Book
-                      </a>
-                    </div>
+                    @if (!auth.hasRole('ADMIN')) {
+                      <div class="ps-card-actions">
+                        <a
+                          mat-raised-button
+                          color="primary"
+                          [routerLink]="['/lots', lot.id]"
+                          (click)="$event.stopPropagation()"
+                        >
+                          {{ auth.hasRole('OWNER') ? 'View Details' : 'View & Book' }}
+                        </a>
+                      </div>
+                    }
                   </div>
                 </div>
               </mat-card>
@@ -383,6 +387,8 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
   @ViewChild('mapContainer') mapContainer?: ElementRef<HTMLDivElement>;
 
   private readonly lotService = inject(LotService);
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
   private map?: L.Map;
@@ -481,12 +487,25 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
         fillOpacity: 0.9
       });
 
+      const actionHtml = !this.auth.hasRole('ADMIN')
+        ? `<br><a href="/lots/${lot.id}" data-lot-id="${lot.id}" style="color:#2563EB;font-weight:600;">${this.auth.hasRole('OWNER') ? 'View Details' : 'View & Book'}</a>`
+        : '';
+
       marker.bindPopup(
         `<strong>${this.escapeHtml(lot.name)}</strong><br>` +
-        `${lot.pricePerHour.toFixed(2)} EUR/h &bull; ${lot.availableSlotsNow}/${lot.totalSlots} free`
+        `${lot.pricePerHour.toFixed(2)} EUR/h &bull; ${lot.availableSlotsNow}/${lot.totalSlots} free` +
+        actionHtml
       );
+      marker.on('popupopen', (e) => {
+        const link = e.popup.getElement()?.querySelector('a[data-lot-id]');
+        link?.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          this.router.navigate(['/lots', lot.id]);
+        });
+      });
       marker.on('click', () => {
         this.selectedLotId.set(lot.id);
+        document.getElementById(`lot-card-${lot.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
       marker.addTo(this.markersLayer);
       this.markersById.set(lot.id, marker);

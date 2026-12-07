@@ -1,5 +1,6 @@
 package com.app.dto.response;
 
+import com.app.dto.request.LotRequest;
 import com.app.entity.LotStatus;
 
 import java.math.BigDecimal;
@@ -26,6 +27,8 @@ public record LotResponse(
         String timezone,
         LotStatus status,
         String rejectReason,
+        boolean hasPendingChanges,
+        LotRequest pendingChanges,
         int totalSlots,
         int activeSlots,
         List<LotImageResponse> images,

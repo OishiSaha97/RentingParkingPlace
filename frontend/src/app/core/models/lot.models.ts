@@ -37,6 +37,8 @@ export interface LotResponse {
   timezone: string;
   status: LotStatus;
   rejectReason?: string;
+  hasPendingChanges?: boolean;
+  pendingChanges?: LotRequest | null;
   totalSlots: number;
   activeSlots: number;
   images: LotImageResponse[];

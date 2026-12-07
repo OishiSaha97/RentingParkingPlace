@@ -1,5 +1,6 @@
 package com.app.mapper;
 
+import com.app.dto.request.LotRequest;
 import com.app.dto.response.LotDetailResponse;
 import com.app.dto.response.LotImageResponse;
 import com.app.dto.response.LotResponse;
@@ -9,12 +10,16 @@ import com.app.entity.LotImage;
 import com.app.entity.ParkingLot;
 import com.app.entity.ParkingSlot;
 import com.app.repository.LotRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
 public class LotMapper {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
 
     public LotImageResponse toImageResponse(LotImage img) {
         return new LotImageResponse(
@@ -38,6 +43,13 @@ public class LotMapper {
     }
 
     public LotResponse toLotResponse(ParkingLot lot, int totalSlots, int activeSlots, List<LotImage> images) {
+        LotRequest pendingChanges = null;
+        if (lot.isHasPendingChanges() && lot.getPendingChangesJson() != null) {
+            try {
+                pendingChanges = MAPPER.readValue(lot.getPendingChangesJson(), LotRequest.class);
+            } catch (Exception ignored) {
+            }
+        }
         return new LotResponse(
                 lot.getId(),
                 lot.getOwner().getId(),
@@ -57,6 +69,8 @@ public class LotMapper {
                 lot.getTimezone(),
                 lot.getStatus(),
                 lot.getRejectReason(),
+                lot.isHasPendingChanges(),
+                pendingChanges,
                 totalSlots,
                 activeSlots,
                 images.stream().map(this::toImageResponse).toList(),

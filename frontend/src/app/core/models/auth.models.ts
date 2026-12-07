@@ -16,12 +16,32 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface SecurityQuestionInput {
+  questionText: string;
+  answer: string;
+}
+
+export interface SecurityQuestionPrompt {
+  id: number;
+  questionText: string;
+}
+
+export interface SecurityAnswerItem {
+  questionId: number;
+  answer: string;
+}
+
+export interface ResetTokenResponse {
+  resetToken: string;
+}
+
 export interface RegisterRequest {
   fullName: string;
   email: string;
   phone?: string;
   password: string;
   role: 'DRIVER' | 'OWNER';
+  securityQuestions?: SecurityQuestionInput[];
 }
 
 export interface LoginRequest {

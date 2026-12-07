@@ -35,6 +35,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent)
       },
       {
+        path: 'forgot-password',
+        loadComponent: () => import('./features/auth/forgot-password.component').then((m) => m.ForgotPasswordComponent)
+      },
+      {
         path: 'owner',
         canActivate: [authGuard, roleGuard(['OWNER'])],
         loadComponent: () => import('./features/owner/owner-dashboard.component').then((m) => m.OwnerDashboardComponent)

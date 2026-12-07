@@ -41,6 +41,9 @@ public interface LotRepository extends JpaRepository<ParkingLot, Long> {
 
     Page<ParkingLot> findByStatus(LotStatus status, Pageable pageable);
 
+    @Query("SELECT l FROM ParkingLot l WHERE l.status = 'PENDING' OR (l.status = 'APPROVED' AND l.hasPendingChanges = true)")
+    Page<ParkingLot> findPendingForAdmin(Pageable pageable);
+
     Optional<ParkingLot> findByIdAndStatus(Long id, LotStatus status);
 
     boolean existsByNameAndOwnerId(String name, Long ownerId);

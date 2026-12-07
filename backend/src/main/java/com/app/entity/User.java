@@ -38,6 +38,16 @@ public class User {
     @Builder.Default
     private boolean enabled = true;
 
+    @Column(name = "reset_failed_attempts", nullable = false)
+    @Builder.Default
+    private int resetFailedAttempts = 0;
+
+    @Column(name = "reset_window_start")
+    private Instant resetWindowStart;
+
+    @Column(name = "reset_locked_until")
+    private Instant resetLockedUntil;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

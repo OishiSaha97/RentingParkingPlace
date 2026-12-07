@@ -2,11 +2,14 @@ package com.app.dto.request;
 
 import com.app.entity.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 public record RegisterRequest(
         @Schema(example = "Alice Driver")
@@ -34,5 +37,12 @@ public record RegisterRequest(
 
         @Schema(example = "DRIVER", allowableValues = {"DRIVER", "OWNER"})
         @NotNull(message = "Role is required")
-        Role role
-) {}
+        Role role,
+
+        @Valid
+        List<SecurityQuestionInput> securityQuestions
+) {
+    public RegisterRequest(String fullName, String email, String phone, String password, Role role) {
+        this(fullName, email, phone, password, role, null);
+    }
+}

@@ -80,7 +80,7 @@ import { AuthService } from '../../core/services/auth.service';
           </mat-card-content>
 
           <mat-card-actions class="ps-auth-footer">
-            <span>Don't have an account? <a routerLink="/register">Create one</a></span>
+            <span>Don't have an account? <a routerLink="/register">Create one</a> &bull; <a routerLink="/forgot-password">Forgot password?</a></span>
           </mat-card-actions>
 
           <div class="ps-demo-box">

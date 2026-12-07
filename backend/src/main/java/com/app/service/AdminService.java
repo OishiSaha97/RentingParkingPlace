@@ -1,5 +1,6 @@
 package com.app.service;
 
+import com.app.dto.request.LotRequest;
 import com.app.dto.response.LotResponse;
 import com.app.dto.response.PageResponse;
 import com.app.dto.response.UserResponse;
@@ -12,6 +13,8 @@ import com.app.exception.NotFoundException;
 import com.app.repository.LotRepository;
 import com.app.repository.RefreshTokenRepository;
 import com.app.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +31,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminService {
 
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
+
     private final LotRepository lotRepository;
     private final LotService lotService;
     private final UserRepository userRepository;
@@ -37,10 +42,10 @@ public class AdminService {
     public PageResponse<LotResponse> listLots(LotStatus status, int page, int size) {
         LotStatus effectiveStatus = status != null ? status : LotStatus.PENDING;
         int safeSize = LotService.normalizePageSize(size);
-        Page<ParkingLot> lots = lotRepository.findByStatus(
-                effectiveStatus,
-                PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
-        );
+        PageRequest pageable = PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<ParkingLot> lots = effectiveStatus == LotStatus.PENDING
+                ? lotRepository.findPendingForAdmin(pageable)
+                : lotRepository.findByStatus(effectiveStatus, pageable);
         return PageResponse.from(lots.map(lotService::toLotResponseWithStats));
     }
 
@@ -49,6 +54,30 @@ public class AdminService {
         ParkingLot lot = lotRepository.findById(lotId)
                 .filter(l -> l.getStatus() != LotStatus.DELETED)
                 .orElseThrow(() -> new NotFoundException("Parking lot not found"));
+
+        if (lot.isHasPendingChanges() && lot.getPendingChangesJson() != null) {
+            try {
+                LotRequest changes = JSON_MAPPER.readValue(lot.getPendingChangesJson(), LotRequest.class);
+                lot.setName(changes.name());
+                lot.setDescription(changes.description());
+                lot.setAddress(changes.address());
+                lot.setCity(changes.city());
+                lot.setLatitude(changes.latitude());
+                lot.setLongitude(changes.longitude());
+                lot.setPricePerHour(changes.pricePerHour());
+                lot.setOpen24h(changes.open24h());
+                lot.setOpeningTime(changes.open24h() ? null : changes.openingTime());
+                lot.setClosingTime(changes.open24h() ? null : changes.closingTime());
+                lot.setCovered(changes.covered());
+                lot.setEvCharging(changes.evCharging());
+                lot.setTimezone(changes.timezone());
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to apply pending lot changes", e);
+            }
+            lot.setHasPendingChanges(false);
+            lot.setPendingChangesJson(null);
+        }
+
         lot.setStatus(LotStatus.APPROVED);
         lot.setRejectReason(null);
         return lotService.toLotResponseWithStats(lotRepository.save(lot));
@@ -62,8 +91,15 @@ public class AdminService {
         ParkingLot lot = lotRepository.findById(lotId)
                 .filter(l -> l.getStatus() != LotStatus.DELETED)
                 .orElseThrow(() -> new NotFoundException("Parking lot not found"));
-        lot.setStatus(LotStatus.REJECTED);
-        lot.setRejectReason(reason.trim());
+
+        if (lot.isHasPendingChanges()) {
+            lot.setHasPendingChanges(false);
+            lot.setPendingChangesJson(null);
+            lot.setRejectReason(reason.trim());
+        } else {
+            lot.setStatus(LotStatus.REJECTED);
+            lot.setRejectReason(reason.trim());
+        }
         return lotService.toLotResponseWithStats(lotRepository.save(lot));
     }
 

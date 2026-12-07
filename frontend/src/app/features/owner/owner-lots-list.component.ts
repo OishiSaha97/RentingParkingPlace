@@ -86,6 +86,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
                 </div>
               }
 
+              @if (lot.hasPendingChanges) {
+                <div class="ps-pending-box">
+                  Pending edit approval — your previous approved details remain live until approved.
+                </div>
+              }
+
               @if (lot.status === 'REJECTED' && lot.rejectReason) {
                 <div class="ps-reject-box">
                   <strong>Rejection reason:</strong> {{ lot.rejectReason }}

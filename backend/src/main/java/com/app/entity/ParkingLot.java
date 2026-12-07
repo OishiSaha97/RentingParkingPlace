@@ -75,6 +75,13 @@ public class ParkingLot {
     @Column(name = "reject_reason", length = 500)
     private String rejectReason;
 
+    @Column(name = "has_pending_changes", nullable = false)
+    @Builder.Default
+    private boolean hasPendingChanges = false;
+
+    @Column(name = "pending_changes_json", columnDefinition = "TEXT")
+    private String pendingChangesJson;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

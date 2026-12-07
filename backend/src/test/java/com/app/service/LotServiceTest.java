@@ -150,7 +150,14 @@ class LotServiceTest {
                 new BigDecimal("52.52"), new BigDecimal("13.40"),
                 new BigDecimal("3.00"), null, null, null, true, true, true, "Europe/Berlin"
         );
-        assertThat(lotService.updateLot(2L, 10L, updateReq).name()).isEqualTo("Updated Lot");
+        // Updating an APPROVED lot queues pending changes without changing live name
+        LotResponse queued = lotService.updateLot(2L, 10L, updateReq);
+        assertThat(queued.hasPendingChanges()).isTrue();
+        assertThat(queued.name()).isEqualTo("Lot");
+        assertThat(queued.pendingChanges().name()).isEqualTo("Updated Lot");
+
+        lot.setHasPendingChanges(false);
+        lot.setPendingChangesJson(null);
 
         when(lotRepository.findByIdAndStatus(10L, LotStatus.APPROVED)).thenReturn(Optional.of(lot));
         when(bookingRepository.countOccupiedActiveSlotsNow(eq(10L), any())).thenReturn(2);
@@ -161,6 +168,7 @@ class LotServiceTest {
         lot.setRejectReason("Bad photo");
         LotResponse resubmitted = lotService.updateLot(2L, 10L, updateReq);
         assertThat(resubmitted.status()).isEqualTo(LotStatus.PENDING);
+        assertThat(resubmitted.name()).isEqualTo("Updated Lot");
         assertThat(resubmitted.rejectReason()).isNull();
     }
 }

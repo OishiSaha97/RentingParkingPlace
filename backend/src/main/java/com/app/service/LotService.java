@@ -11,6 +11,9 @@ import com.app.exception.ConflictException;
 import com.app.exception.NotFoundException;
 import com.app.mapper.LotMapper;
 import com.app.repository.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -32,6 +35,7 @@ public class LotService {
     private static final int MAX_PAGE_SIZE = 50;
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final Set<String> ALLOWED_SORTS = Set.of("distance", "price", "name");
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
 
     private final LotRepository lotRepository;
     private final SlotRepository slotRepository;
@@ -109,6 +113,34 @@ public class LotService {
     public LotResponse updateLot(Long ownerId, Long lotId, LotRequest request) {
         validateHoursAndTimezone(request);
         ParkingLot lot = requireOwnedLot(ownerId, lotId);
+
+        if (lot.getStatus() == LotStatus.APPROVED) {
+            LotRequest normalized = new LotRequest(
+                    request.name().trim(),
+                    request.description() != null ? request.description().trim() : null,
+                    request.address().trim(),
+                    request.city().trim(),
+                    request.latitude(),
+                    request.longitude(),
+                    request.pricePerHour(),
+                    null,
+                    request.open24h() ? null : request.openingTime(),
+                    request.open24h() ? null : request.closingTime(),
+                    request.open24h(),
+                    request.covered(),
+                    request.evCharging(),
+                    resolveTimezone(request.timezone())
+            );
+            try {
+                lot.setPendingChangesJson(JSON_MAPPER.writeValueAsString(normalized));
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException("Failed to serialize pending lot changes", e);
+            }
+            lot.setHasPendingChanges(true);
+            lot.setRejectReason(null);
+            lot = lotRepository.save(lot);
+            return toLotResponseWithStats(lot);
+        }
 
         lot.setName(request.name().trim());
         lot.setDescription(request.description() != null ? request.description().trim() : null);

@@ -108,11 +108,12 @@ import { BookingService } from '../bookings/booking.service';
               </mat-card>
             </div>
 
+            @if (!auth.hasRole(['ADMIN', 'OWNER'])) {
             <div class="ps-booking-sidebar">
               <mat-card class="ps-booking-card">
                 <mat-card-header>
                   <mat-card-title>Reserve a Slot</mat-card-title>
-                  <mat-card-subtitle>{{ detail.pricePerHour | number:'1.2-2' }} EUR / hour</mat-card-subtitle>
+                  <mat-card-subtitle>{{ detail.pricePerHour | number:'1.2-2' }} EUR / hour &bull; {{ detail.timezone }}</mat-card-subtitle>
                 </mat-card-header>
 
                 <mat-card-content>
@@ -165,6 +166,7 @@ import { BookingService } from '../bookings/booking.service';
                 </mat-card-content>
               </mat-card>
             </div>
+            }
           </div>
         }
       }
@@ -269,7 +271,7 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly lotService = inject(LotService);
   private readonly bookingService = inject(BookingService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
 
   private map?: L.Map;
@@ -405,10 +407,51 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
   private buildDateRange(): { start: Date; end: Date } | null {
     const { date, startTime, endTime } = this.bookingForm.getRawValue();
     if (!date || !startTime || !endTime) return null;
-    const start = new Date(`${date}T${startTime}:00`);
-    const end = new Date(`${date}T${endTime}:00`);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
+    const tz = this.lot()?.timezone || 'Europe/Berlin';
+    const start = this.zonedToUtcDate(date, startTime, tz);
+    const end = this.zonedToUtcDate(date, endTime, tz);
+    if (!start || !end) return null;
     return { start, end };
+  }
+
+  private zonedToUtcDate(dateStr: string, timeStr: string, timeZone: string): Date | null {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const [hour, minute] = timeStr.split(':').map(Number);
+    if ([year, month, day, hour, minute].some((n) => Number.isNaN(n))) return null;
+
+    const targetUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+    let candidateMs = targetUtcMs;
+
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23'
+      });
+
+      for (let i = 0; i < 2; i++) {
+        const parts = fmt.formatToParts(new Date(candidateMs));
+        const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+        const zonedAsUtcMs = Date.UTC(
+          get('year'),
+          get('month') - 1,
+          get('day'),
+          get('hour'),
+          get('minute'),
+          get('second')
+        );
+        candidateMs += targetUtcMs - zonedAsUtcMs;
+      }
+      return new Date(candidateMs);
+    } catch {
+      const fallback = new Date(`${dateStr}T${timeStr}:00`);
+      return Number.isNaN(fallback.getTime()) ? null : fallback;
+    }
   }
 
   private defaultTomorrow(): string {

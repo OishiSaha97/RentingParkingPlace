@@ -1,9 +1,9 @@
 package com.app.controller;
 
-import com.app.dto.request.LoginRequest;
-import com.app.dto.request.RefreshRequest;
-import com.app.dto.request.RegisterRequest;
+import com.app.dto.request.*;
 import com.app.dto.response.AuthResponse;
+import com.app.dto.response.ResetTokenResponse;
+import com.app.dto.response.SecurityQuestionPrompt;
 import com.app.dto.response.UserResponse;
 import com.app.exception.ApiError;
 import com.app.security.UserPrincipal;
@@ -20,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -80,5 +82,36 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(authService.me(principal.getId()));
+    }
+
+    @Operation(summary = "List the 20 preset security questions")
+    @GetMapping("/security-questions")
+    public ResponseEntity<List<String>> getPresetSecurityQuestions() {
+        return ResponseEntity.ok(authService.getPresetSecurityQuestions());
+    }
+
+    @Operation(summary = "Get user's security questions in random order for password reset")
+    @PostMapping("/forgot-password/questions")
+    public ResponseEntity<List<SecurityQuestionPrompt>> getResetQuestions(
+            @Valid @RequestBody ForgotPasswordEmailRequest request
+    ) {
+        return ResponseEntity.ok(authService.getSecurityQuestionsForReset(request.email()));
+    }
+
+    @Operation(summary = "Verify security question answers and issue a 15-minute reset token")
+    @PostMapping("/forgot-password/verify")
+    public ResponseEntity<ResetTokenResponse> verifyResetAnswers(
+            @Valid @RequestBody ForgotPasswordVerifyRequest request
+    ) {
+        return ResponseEntity.ok(authService.verifySecurityAnswers(request));
+    }
+
+    @Operation(summary = "Set a new password using a one-time reset token")
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<Void> resetPassword(
+            @Valid @RequestBody ForgotPasswordResetRequest request
+    ) {
+        authService.resetPassword(request);
+        return ResponseEntity.noContent().build();
     }
 }

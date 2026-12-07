@@ -61,12 +61,12 @@ class AdminServiceTest {
     @Test
     void listLots_andApproveReject() {
         ParkingLot lot = ParkingLot.builder().id(1L).name("Lot").status(LotStatus.PENDING).build();
-        when(lotRepository.findByStatus(eq(LotStatus.PENDING), any(Pageable.class)))
+        when(lotRepository.findPendingForAdmin(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(lot)));
         when(lotService.toLotResponseWithStats(lot)).thenReturn(
                 new LotResponse(1L, 2L, "Owner", "Lot", null, "Addr", "Berlin",
                         null, null, null, null, null, true, false, false, "Europe/Berlin",
-                        LotStatus.APPROVED, null, 5, 5, List.of(), null, null)
+                        LotStatus.APPROVED, null, false, null, 5, 5, List.of(), null, null)
         );
 
         PageResponse<LotResponse> page = adminService.listLots(null, 0, 10);
@@ -86,6 +86,37 @@ class AdminServiceTest {
         when(lotRepository.findById(99L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> adminService.approveLot(99L))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void approveAndRejectPendingChanges_updatesOrDiscardsChanges() {
+        String pendingJson = """
+                {"name":"New Name","description":"D","address":"New Addr","city":"Berlin",
+                "latitude":52.52,"longitude":13.40,"pricePerHour":3.50,"open24h":true,
+                "covered":true,"evCharging":true,"timezone":"Europe/Berlin"}
+                """;
+        ParkingLot lot = ParkingLot.builder()
+                .id(5L).name("Old Name").status(LotStatus.APPROVED)
+                .hasPendingChanges(true).pendingChangesJson(pendingJson).build();
+        when(lotRepository.findById(5L)).thenReturn(Optional.of(lot));
+        when(lotRepository.save(lot)).thenReturn(lot);
+        when(lotService.toLotResponseWithStats(lot)).thenReturn(
+                new LotResponse(5L, 2L, "Owner", "New Name", "D", "New Addr", "Berlin",
+                        null, null, null, null, null, true, true, true, "Europe/Berlin",
+                        LotStatus.APPROVED, null, false, null, 5, 5, List.of(), null, null)
+        );
+
+        adminService.approveLot(5L);
+        assertThat(lot.getName()).isEqualTo("New Name");
+        assertThat(lot.isHasPendingChanges()).isFalse();
+        assertThat(lot.getPendingChangesJson()).isNull();
+
+        lot.setHasPendingChanges(true);
+        lot.setPendingChangesJson(pendingJson);
+        adminService.rejectLot(5L, "Invalid price");
+        assertThat(lot.getStatus()).isEqualTo(LotStatus.APPROVED);
+        assertThat(lot.isHasPendingChanges()).isFalse();
+        assertThat(lot.getRejectReason()).isEqualTo("Invalid price");
     }
 
     @Test

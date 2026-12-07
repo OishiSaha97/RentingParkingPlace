@@ -7,7 +7,10 @@ import {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
+  ResetTokenResponse,
   Role,
+  SecurityAnswerItem,
+  SecurityQuestionPrompt,
   User
 } from '../models/auth.models';
 import { TokenStorageService } from './token-storage.service';
@@ -90,6 +93,22 @@ export class AuthService {
       default:
         return '/';
     }
+  }
+
+  getPresetSecurityQuestions(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.baseUrl}/security-questions`);
+  }
+
+  getResetQuestions(email: string): Observable<SecurityQuestionPrompt[]> {
+    return this.http.post<SecurityQuestionPrompt[]>(`${this.baseUrl}/forgot-password/questions`, { email });
+  }
+
+  verifySecurityAnswers(email: string, answers: SecurityAnswerItem[]): Observable<ResetTokenResponse> {
+    return this.http.post<ResetTokenResponse>(`${this.baseUrl}/forgot-password/verify`, { email, answers });
+  }
+
+  resetPassword(resetToken: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/forgot-password/reset`, { resetToken, newPassword });
   }
 
   private setSession(res: AuthResponse): void {

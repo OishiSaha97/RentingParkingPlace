@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,7 +11,9 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
-import { ApiError } from '../../core/models/auth.models';
+import { ApiError, SecurityQuestionInput } from '../../core/models/auth.models';
+
+const CUSTOM_OPTION = '__CUSTOM__';
 
 @Component({
   selector: 'app-register',
@@ -97,6 +99,58 @@ import { ApiError } from '../../core/models/auth.models';
                 </mat-select>
               </mat-form-field>
 
+              <div class="ps-sec-section">
+                <div class="ps-sec-header">
+                  <div>
+                    <strong>Security Questions (3 to 5)</strong>
+                    <p class="ps-sec-hint">Used to recover your password if you forget it.</p>
+                  </div>
+                  @if (questionsArray.length < 5) {
+                    <button mat-stroked-button type="button" (click)="addQuestion()">
+                      <mat-icon>add</mat-icon>
+                      Add
+                    </button>
+                  }
+                </div>
+
+                <div formArrayName="securityQuestions" class="ps-sec-list">
+                  @for (group of questionsArray.controls; track $index; let idx = $index) {
+                    <div [formGroupName]="idx" class="ps-sec-item">
+                      <div class="ps-sec-item-top">
+                        <span>Question {{ idx + 1 }}</span>
+                        @if (questionsArray.length > 3) {
+                          <button mat-icon-button color="warn" type="button" (click)="removeQuestion(idx)" aria-label="Remove question">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        }
+                      </div>
+
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Select a question</mat-label>
+                        <mat-select formControlName="selectedQuestion">
+                          @for (pq of presetQuestions(); track pq) {
+                            <mat-option [value]="pq">{{ pq }}</mat-option>
+                          }
+                          <mat-option [value]="customOption">Custom question...</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+
+                      @if (group.get('selectedQuestion')?.value === customOption) {
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Your custom question</mat-label>
+                          <input matInput formControlName="customQuestion" maxlength="255">
+                        </mat-form-field>
+                      }
+
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Answer</mat-label>
+                        <input matInput formControlName="answer" maxlength="200">
+                      </mat-form-field>
+                    </div>
+                  }
+                </div>
+              </div>
+
               <button mat-raised-button color="primary" type="submit" [disabled]="loading()" class="ps-submit-btn">
                 @if (loading()) {
                   <mat-spinner diameter="20"></mat-spinner>
@@ -114,28 +168,136 @@ import { ApiError } from '../../core/models/auth.models';
       </div>
     </div>
   `,
-  styles: []
+  styles: [`
+    .ps-sec-section {
+      border: 1px solid var(--ps-border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .ps-sec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ps-sec-hint { margin: 2px 0 0; font-size: 12px; color: var(--ps-muted); }
+    .ps-sec-list { display: flex; flex-direction: column; gap: 12px; }
+    .ps-sec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid var(--ps-border);
+    }
+    .ps-sec-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ps-muted);
+    }
+  `]
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
+  readonly customOption = CUSTOM_OPTION;
   readonly loading = signal(false);
+  readonly presetQuestions = signal<string[]>([]);
 
   readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
     password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/)]],
-    role: ['DRIVER' as 'DRIVER' | 'OWNER', [Validators.required]]
+    role: ['DRIVER' as 'DRIVER' | 'OWNER', [Validators.required]],
+    securityQuestions: this.fb.array([
+      this.createQuestionGroup(),
+      this.createQuestionGroup(),
+      this.createQuestionGroup()
+    ])
   });
+
+  get questionsArray(): FormArray {
+    return this.form.controls.securityQuestions;
+  }
+
+  ngOnInit(): void {
+    this.auth.getPresetSecurityQuestions().subscribe({
+      next: (list) => {
+        this.presetQuestions.set(list);
+        this.questionsArray.controls.forEach((ctrl, idx) => {
+          if (list[idx]) {
+            ctrl.patchValue({ selectedQuestion: list[idx] });
+          }
+        });
+      }
+    });
+  }
+
+  private createQuestionGroup() {
+    return this.fb.nonNullable.group({
+      selectedQuestion: ['', Validators.required],
+      customQuestion: [''],
+      answer: ['', [Validators.required, Validators.maxLength(200)]]
+    });
+  }
+
+  addQuestion(): void {
+    if (this.questionsArray.length >= 5) return;
+    const g = this.createQuestionGroup();
+    const list = this.presetQuestions();
+    const nextIdx = this.questionsArray.length;
+    if (list[nextIdx]) {
+      g.patchValue({ selectedQuestion: list[nextIdx] });
+    }
+    this.questionsArray.push(g);
+  }
+
+  removeQuestion(index: number): void {
+    if (this.questionsArray.length <= 3) return;
+    this.questionsArray.removeAt(index);
+  }
 
   onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
+    }
+
+    const securityQuestions: SecurityQuestionInput[] = [];
+    const seen = new Set<string>();
+    for (const ctrl of this.questionsArray.controls) {
+      const sel = ctrl.get('selectedQuestion')?.value as string;
+      const custom = (ctrl.get('customQuestion')?.value as string) || '';
+      const answer = (ctrl.get('answer')?.value as string) || '';
+      const questionText = (sel === CUSTOM_OPTION ? custom : sel).trim();
+
+      if (!questionText) {
+        this.snackBar.open('Please enter text for every custom security question.', 'Close', {
+          duration: 4000,
+          panelClass: ['ps-snackbar-error']
+        });
+        return;
+      }
+      const key = questionText.toLowerCase();
+      if (seen.has(key)) {
+        this.snackBar.open('Please choose 3 to 5 different security questions.', 'Close', {
+          duration: 4000,
+          panelClass: ['ps-snackbar-error']
+        });
+        return;
+      }
+      seen.add(key);
+      securityQuestions.push({ questionText, answer: answer.trim() });
     }
 
     this.loading.set(true);
@@ -145,7 +307,8 @@ export class RegisterComponent {
       email: val.email,
       phone: val.phone || undefined,
       password: val.password,
-      role: val.role
+      role: val.role,
+      securityQuestions
     }).subscribe({
       next: (res) => {
         this.loading.set(false);
@@ -158,7 +321,7 @@ export class RegisterComponent {
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const apiErr = err.error as ApiError | undefined;
-        let msg = 'Registration failed. Please check your details.';
+        let msg = apiErr?.message || 'Registration failed. Please check your details.';
         if (err.status === 409) {
           msg = 'An account with this email already exists.';
         } else if (apiErr?.fieldErrors?.length) {
