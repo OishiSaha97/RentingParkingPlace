@@ -86,11 +86,11 @@ public interface LotRepository extends JpaRepository<ParkingLot, Long> {
                   AND p.latitude BETWEEN :minLat AND :maxLat
                   AND p.longitude BETWEEN :minLng AND :maxLng
                   AND (:q = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%')) OR LOWER(p.city) LIKE LOWER(CONCAT('%', :q, '%')))
-                  AND (:minPrice IS NULL OR p.price_per_hour >= :minPrice)
-                  AND (:maxPrice IS NULL OR p.price_per_hour <= :maxPrice)
-                  AND (:covered IS NULL OR p.is_covered = :covered)
-                  AND (:evCharging IS NULL OR p.has_ev_charging = :evCharging)
-                  AND (:open24h IS NULL OR p.is_24h = :open24h)
+                  AND p.price_per_hour >= :minPrice
+                  AND p.price_per_hour <= :maxPrice
+                  AND (:coveredFilter = -1 OR p.is_covered = (:coveredFilter = 1))
+                  AND (:evFilter = -1 OR p.has_ev_charging = (:evFilter = 1))
+                  AND (:open24hFilter = -1 OR p.is_24h = (:open24hFilter = 1))
             ) sub
             WHERE sub.distanceKm <= :radiusKm
             ORDER BY
@@ -118,11 +118,11 @@ public interface LotRepository extends JpaRepository<ParkingLot, Long> {
                   AND p.latitude BETWEEN :minLat AND :maxLat
                   AND p.longitude BETWEEN :minLng AND :maxLng
                   AND (:q = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%')) OR LOWER(p.city) LIKE LOWER(CONCAT('%', :q, '%')))
-                  AND (:minPrice IS NULL OR p.price_per_hour >= :minPrice)
-                  AND (:maxPrice IS NULL OR p.price_per_hour <= :maxPrice)
-                  AND (:covered IS NULL OR p.is_covered = :covered)
-                  AND (:evCharging IS NULL OR p.has_ev_charging = :evCharging)
-                  AND (:open24h IS NULL OR p.is_24h = :open24h)
+                  AND p.price_per_hour >= :minPrice
+                  AND p.price_per_hour <= :maxPrice
+                  AND (:coveredFilter = -1 OR p.is_covered = (:coveredFilter = 1))
+                  AND (:evFilter = -1 OR p.has_ev_charging = (:evFilter = 1))
+                  AND (:open24hFilter = -1 OR p.is_24h = (:open24hFilter = 1))
             ) sub
             WHERE sub.distanceKm <= :radiusKm
             """,
@@ -138,9 +138,9 @@ public interface LotRepository extends JpaRepository<ParkingLot, Long> {
             @Param("q") String q,
             @Param("minPrice") BigDecimal minPrice,
             @Param("maxPrice") BigDecimal maxPrice,
-            @Param("covered") Boolean covered,
-            @Param("evCharging") Boolean evCharging,
-            @Param("open24h") Boolean open24h,
+            @Param("coveredFilter") int coveredFilter,
+            @Param("evFilter") int evFilter,
+            @Param("open24hFilter") int open24hFilter,
             @Param("now") Instant now,
             @Param("sort") String sort,
             @Param("dir") String dir,

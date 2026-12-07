@@ -174,6 +174,12 @@ public class LotService {
         double latDelta = safeRadius / 111.0;
         double lngDelta = safeRadius / (111.0 * Math.max(0.1, Math.cos(Math.toRadians(lat))));
 
+        BigDecimal safeMinPrice = minPrice != null ? minPrice : BigDecimal.ZERO;
+        BigDecimal safeMaxPrice = maxPrice != null ? maxPrice : new BigDecimal("999999.99");
+        int coveredFilter = covered == null ? -1 : (covered ? 1 : 0);
+        int evFilter = evCharging == null ? -1 : (evCharging ? 1 : 0);
+        int open24hFilter = open24h == null ? -1 : (open24h ? 1 : 0);
+
         Page<LotRepository.LotSearchProjection> results = lotRepository.searchNearby(
                 lat,
                 lng,
@@ -183,11 +189,11 @@ public class LotService {
                 lng + lngDelta,
                 safeRadius,
                 safeQuery,
-                minPrice,
-                maxPrice,
-                covered,
-                evCharging,
-                open24h,
+                safeMinPrice,
+                safeMaxPrice,
+                coveredFilter,
+                evFilter,
+                open24hFilter,
                 Instant.now(),
                 safeSort,
                 safeDir,

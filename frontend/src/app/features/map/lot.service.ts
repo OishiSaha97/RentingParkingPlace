@@ -22,8 +22,8 @@ export class LotService {
 
     if (params.radiusKm != null) httpParams = httpParams.set('radiusKm', params.radiusKm.toString());
     if (params.q) httpParams = httpParams.set('q', params.q);
-    if (params.minPrice != null) httpParams = httpParams.set('minPrice', params.minPrice.toString());
-    if (params.maxPrice != null) httpParams = httpParams.set('maxPrice', params.maxPrice.toString());
+    if (params.minPrice != null && !Number.isNaN(params.minPrice)) httpParams = httpParams.set('minPrice', params.minPrice.toString());
+    if (params.maxPrice != null && !Number.isNaN(params.maxPrice)) httpParams = httpParams.set('maxPrice', params.maxPrice.toString());
     if (params.covered != null) httpParams = httpParams.set('covered', params.covered.toString());
     if (params.evCharging != null) httpParams = httpParams.set('evCharging', params.evCharging.toString());
     if (params.open24h != null) httpParams = httpParams.set('open24h', params.open24h.toString());

@@ -57,6 +57,10 @@ import { LotService } from './lot.service';
           />
         </mat-form-field>
 
+        <button mat-raised-button color="primary" (click)="onFilterChange()" type="button">
+          Search
+        </button>
+
         <button mat-stroked-button color="primary" (click)="useMyLocation()" type="button">
           <mat-icon>my_location</mat-icon>
           <span>Use my location</span>
