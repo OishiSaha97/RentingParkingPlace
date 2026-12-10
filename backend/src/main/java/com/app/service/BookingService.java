@@ -102,6 +102,8 @@ public class BookingService {
         ParkingLot lot = lotRepository.findByIdAndStatus(lotId, LotStatus.APPROVED)
                 .orElseThrow(() -> new NotFoundException("Parking lot not found"));
 
+        validateOpeningHours(lot, startTime, endTime);
+
         int totalActive = slotRepository.countByLotIdAndActiveTrue(lot.getId());
         int freeCount = bookingRepository.findFreeActiveSlots(lot.getId(), startTime, endTime).size();
         return new AvailabilityResponse(totalActive, freeCount);

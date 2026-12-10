@@ -166,6 +166,27 @@ a {
 
 .mat-mdc-raised-button.mat-primary:not(:disabled) {
   background-image: var(--ps-gradient);
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mat-mdc-raised-button.mat-primary:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+}
+
+.mat-mdc-raised-button,
+.mat-mdc-stroked-button,
+.mat-mdc-button {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+
+.mat-mdc-raised-button mat-spinner,
+.mat-mdc-stroked-button mat-spinner {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 // ---------------------------------------------------------------------------

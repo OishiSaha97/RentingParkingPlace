@@ -19,6 +19,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as L from 'leaflet';
@@ -42,6 +43,7 @@ import { OwnerLotService } from './owner-lot.service';
     MatIconModule,
     MatSelectModule,
     MatSlideToggleModule,
+    MatProgressSpinnerModule,
     MatSnackBarModule
   ],
   template: `
@@ -133,8 +135,12 @@ import { OwnerLotService } from './owner-lot.service';
               <input matInput formControlName="timezone">
             </mat-form-field>
 
-            <button mat-raised-button color="primary" type="submit" [disabled]="saving()">
-              {{ saving() ? 'Saving...' : (isEdit() ? 'Save Changes' : 'Create Lot') }}
+            <button mat-raised-button color="primary" type="submit" [disabled]="saving()" class="ps-submit-btn">
+              @if (saving()) {
+                <mat-spinner diameter="20"></mat-spinner>
+              } @else {
+                {{ isEdit() ? 'Save Changes' : 'Create Lot' }}
+              }
             </button>
           </form>
         </mat-card>
@@ -372,25 +378,50 @@ export class OwnerLotFormComponent implements OnInit, AfterViewInit, OnDestroy {
   onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.snackBar.open('Please fill in all required fields correctly.', 'Close', {
+        duration: 3500,
+        panelClass: ['ps-snackbar-error']
+      });
       return;
     }
-    this.saving.set(true);
+
     const v = this.form.getRawValue();
+    const openTime = v.open24h ? null : v.openingTime?.trim().slice(0, 5) || null;
+    const closeTime = v.open24h ? null : v.closingTime?.trim().slice(0, 5) || null;
+
+    if (!v.open24h) {
+      if (!openTime || !closeTime) {
+        this.snackBar.open('Opening and closing times are required for non-24h lots.', 'Close', {
+          duration: 3500,
+          panelClass: ['ps-snackbar-error']
+        });
+        return;
+      }
+      if (openTime >= closeTime) {
+        this.snackBar.open('Opening time must be earlier than closing time.', 'Close', {
+          duration: 3500,
+          panelClass: ['ps-snackbar-error']
+        });
+        return;
+      }
+    }
+
+    this.saving.set(true);
     const payload = {
-      name: v.name,
-      description: v.description || undefined,
-      address: v.address,
-      city: v.city,
+      name: v.name.trim(),
+      description: v.description?.trim() || undefined,
+      address: v.address.trim(),
+      city: v.city.trim(),
       latitude: v.latitude,
       longitude: v.longitude,
       pricePerHour: v.pricePerHour,
       totalSlots: this.isEdit() ? undefined : v.totalSlots,
-      openingTime: v.open24h ? null : v.openingTime,
-      closingTime: v.open24h ? null : v.closingTime,
+      openingTime: openTime,
+      closingTime: closeTime,
       open24h: v.open24h,
       covered: v.covered,
       evCharging: v.evCharging,
-      timezone: v.timezone
+      timezone: v.timezone.trim()
     };
 
     const req$ = this.isEdit() && this.lotId()
@@ -398,12 +429,10 @@ export class OwnerLotFormComponent implements OnInit, AfterViewInit, OnDestroy {
       : this.ownerLotService.createLot(payload);
 
     req$.subscribe({
-      next: (saved) => {
+      next: () => {
         this.saving.set(false);
         this.snackBar.open('Parking lot saved', 'Close', { duration: 3000, panelClass: ['ps-snackbar-success'] });
-        if (!this.isEdit()) {
-          this.router.navigate(['/owner/lots', saved.id, 'edit']);
-        }
+        this.router.navigate(['/owner/lots']);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);

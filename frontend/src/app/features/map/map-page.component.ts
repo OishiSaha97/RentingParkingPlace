@@ -110,7 +110,7 @@ import { LotService } from './lot.service';
         <div #mapContainer class="ps-leaflet-map" aria-label="Parking lots map"></div>
       </div>
 
-      <div class="ps-list-pane">
+      <div #listPane class="ps-list-pane">
         <div class="ps-list-header">
           <span class="ps-count">{{ totalElements() }} lots found</span>
           <div class="ps-sort-controls">
@@ -385,6 +385,7 @@ import { LotService } from './lot.service';
 })
 export class MapPageComponent implements AfterViewInit, OnDestroy {
   @ViewChild('mapContainer') mapContainer?: ElementRef<HTMLDivElement>;
+  @ViewChild('listPane') listPane?: ElementRef<HTMLDivElement>;
 
   private readonly lotService = inject(LotService);
   readonly auth = inject(AuthService);
@@ -505,7 +506,8 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
       });
       marker.on('click', () => {
         this.selectedLotId.set(lot.id);
-        document.getElementById(`lot-card-${lot.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        this.lots.update((list) => [lot, ...list.filter((item) => item.id !== lot.id)]);
+        this.listPane?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
       });
       marker.addTo(this.markersLayer);
       this.markersById.set(lot.id, marker);

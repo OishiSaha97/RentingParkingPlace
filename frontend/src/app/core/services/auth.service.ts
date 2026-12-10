@@ -47,16 +47,19 @@ export class AuthService {
 
   logout(redirect = true): void {
     const refreshToken = this.storage.getRefreshToken();
-    const request$ = refreshToken
-      ? this.http.post<void>(`${this.baseUrl}/logout`, { refreshToken }).pipe(catchError(() => of(void 0)))
-      : of(void 0);
+    const accessToken = this.storage.getAccessToken();
+    this.clearSession();
+    if (redirect) {
+      this.router.navigate(['/login']);
+    }
 
-    request$.subscribe(() => {
-      this.clearSession();
-      if (redirect) {
-        this.router.navigate(['/login']);
-      }
-    });
+    if (refreshToken) {
+      const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
+      this.http
+        .post<void>(`${this.baseUrl}/logout`, { refreshToken }, { headers })
+        .pipe(catchError(() => of(void 0)))
+        .subscribe();
+    }
   }
 
   clearSession(): void {
@@ -89,7 +92,6 @@ export class AuthService {
       case 'OWNER':
         return '/owner';
       case 'ADMIN':
-        return '/admin';
       default:
         return '/';
     }

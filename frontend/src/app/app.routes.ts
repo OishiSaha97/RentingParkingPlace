@@ -70,7 +70,7 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        redirectTo: 'admin/lots',
+        redirectTo: '',
         pathMatch: 'full'
       },
       {

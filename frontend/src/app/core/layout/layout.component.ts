@@ -6,7 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService } from '../services/auth.service';
+import { LoadingService } from '../services/loading.service';
 import { ThemeService } from '../services/theme.service';
 
 @Component({
@@ -21,9 +23,13 @@ import { ThemeService } from '../services/theme.service';
     MatIconModule,
     MatMenuModule,
     MatDividerModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatProgressBarModule
   ],
   template: `
+    @if (loading.isLoading()) {
+      <mat-progress-bar mode="indeterminate" class="ps-global-loader"></mat-progress-bar>
+    }
     <mat-toolbar class="ps-toolbar">
       <div class="ps-toolbar-inner">
         <a routerLink="/" class="ps-brand" aria-label="ParkingSlot Home">
@@ -209,6 +215,14 @@ import { ThemeService } from '../services/theme.service';
       flex-direction: column;
       small { color: var(--ps-muted); }
     }
+    .ps-global-loader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2000;
+      height: 3px;
+    }
     .ps-main {
       min-height: calc(100vh - 64px);
     }
@@ -222,6 +236,7 @@ import { ThemeService } from '../services/theme.service';
 export class LayoutComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
+  readonly loading = inject(LoadingService);
 
   initials(): string {
     const name = this.auth.currentUser()?.fullName?.trim();

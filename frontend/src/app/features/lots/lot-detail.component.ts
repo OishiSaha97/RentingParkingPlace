@@ -16,6 +16,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as L from 'leaflet';
@@ -37,6 +38,7 @@ import { BookingService } from '../bookings/booking.service';
     MatIconModule,
     MatFormFieldModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatSnackBarModule
   ],
   template: `
@@ -113,7 +115,15 @@ import { BookingService } from '../bookings/booking.service';
               <mat-card class="ps-booking-card">
                 <mat-card-header>
                   <mat-card-title>Reserve a Slot</mat-card-title>
-                  <mat-card-subtitle>{{ detail.pricePerHour | number:'1.2-2' }} EUR / hour &bull; {{ detail.timezone }}</mat-card-subtitle>
+                  <mat-card-subtitle>
+                    {{ detail.pricePerHour | number:'1.2-2' }} EUR / hour &bull;
+                    @if (detail.open24h) {
+                      Open 24/7
+                    } @else {
+                      Open {{ detail.openingTime?.slice(0, 5) }} - {{ detail.closingTime?.slice(0, 5) }}
+                    }
+                    ({{ detail.timezone }})
+                  </mat-card-subtitle>
                 </mat-card-header>
 
                 <mat-card-content>
@@ -147,19 +157,33 @@ import { BookingService } from '../bookings/booking.service';
                       <strong>{{ estimatedPrice() | number:'1.2-2' }} EUR</strong>
                     </div>
 
-                    @if (availability(); as avail) {
-                      <div class="ps-avail-banner" [class.none]="avail.freeSlots === 0">
-                        {{ avail.freeSlots }} of {{ avail.totalSlots }} slots available for this window
+                    @if (availabilityError(); as availErr) {
+                      <div class="ps-avail-banner none">
+                        {{ availErr }}
                       </div>
+                    } @else {
+                      @if (availability(); as avail) {
+                        <div class="ps-avail-banner" [class.none]="avail.freeSlots === 0">
+                          {{ avail.freeSlots }} of {{ avail.totalSlots }} slots available for this window
+                        </div>
+                      }
                     }
 
                     <div class="ps-booking-actions">
                       <button mat-stroked-button type="button" (click)="checkAvailability()" [disabled]="checkingAvail()">
-                        {{ checkingAvail() ? 'Checking...' : 'Check availability' }}
+                        @if (checkingAvail()) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          Check availability
+                        }
                       </button>
 
                       <button mat-raised-button color="primary" type="submit" [disabled]="submitting()">
-                        {{ submitting() ? 'Booking...' : 'Book now' }}
+                        @if (submitting()) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          Book now
+                        }
                       </button>
                     </div>
                   </form>
@@ -282,6 +306,7 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly selectedImage = signal<string | null>(null);
   readonly availability = signal<AvailabilityResponse | null>(null);
+  readonly availabilityError = signal<string | null>(null);
   readonly checkingAvail = signal(false);
   readonly submitting = signal(false);
 
@@ -349,6 +374,8 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
       return;
     }
     this.checkingAvail.set(true);
+    this.availability.set(null);
+    this.availabilityError.set(null);
     this.lotService.checkAvailability(detail.id, range.start.toISOString(), range.end.toISOString()).subscribe({
       next: (res) => {
         this.checkingAvail.set(false);
@@ -357,7 +384,8 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.checkingAvail.set(false);
         const msg = err.error?.message || 'Could not check availability.';
-        this.snackBar.open(msg, 'Close', { duration: 3500, panelClass: ['ps-snackbar-error'] });
+        this.availabilityError.set(msg);
+        this.snackBar.open(msg, 'Close', { duration: 4000, panelClass: ['ps-snackbar-error'] });
       }
     });
   }

@@ -193,7 +193,7 @@ class BookingServiceTest {
 
     @Test
     void getAvailability_returnsCounts() {
-        ParkingLot lot = ParkingLot.builder().id(1L).status(LotStatus.APPROVED).build();
+        ParkingLot lot = ParkingLot.builder().id(1L).status(LotStatus.APPROVED).open24h(true).build();
         when(lotRepository.findByIdAndStatus(1L, LotStatus.APPROVED)).thenReturn(Optional.of(lot));
         when(slotRepository.countByLotIdAndActiveTrue(1L)).thenReturn(5);
         when(bookingRepository.findFreeActiveSlots(eq(1L), any(), any()))
@@ -203,5 +203,25 @@ class BookingServiceTest {
         var avail = bookingService.getAvailability(1L, start, start.plus(2, ChronoUnit.HOURS));
         assertThat(avail.totalSlots()).isEqualTo(5);
         assertThat(avail.freeSlots()).isEqualTo(2);
+    }
+
+    @Test
+    void getAvailability_outsideOpeningHours_throwsBadRequest() {
+        ParkingLot lot = ParkingLot.builder()
+                .id(1L)
+                .status(LotStatus.APPROVED)
+                .open24h(false)
+                .openingTime(LocalTime.of(10, 0))
+                .closingTime(LocalTime.of(23, 0))
+                .timezone("Europe/Berlin")
+                .build();
+        when(lotRepository.findByIdAndStatus(1L, LotStatus.APPROVED)).thenReturn(Optional.of(lot));
+
+        Instant start = ZonedDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(23, 15), ZoneId.of("Europe/Berlin")).toInstant();
+        Instant end = start.plus(30, ChronoUnit.MINUTES);
+
+        assertThatThrownBy(() -> bookingService.getAvailability(1L, start, end))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("outside lot opening hours");
     }
 }
