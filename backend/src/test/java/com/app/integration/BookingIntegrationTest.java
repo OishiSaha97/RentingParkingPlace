@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -33,7 +33,7 @@ class BookingIntegrationTest {
 
     @Container
     @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.0");
+    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
 
     @Autowired private BookingService bookingService;
     @Autowired private UserRepository userRepository;
@@ -53,11 +53,12 @@ class BookingIntegrationTest {
                 .passwordHash("hash").role(Role.DRIVER).enabled(true).build());
 
         ParkingLot lot = lotRepository.save(ParkingLot.builder()
-                .owner(owner).name("Single Slot Lot").address("Addr").city("Berlin")
+                .ownerId(owner.getId()).ownerName(owner.getFullName())
+                .name("Single Slot Lot").address("Addr").city("Berlin")
                 .latitude(new BigDecimal("52.52")).longitude(new BigDecimal("13.40"))
                 .pricePerHour(new BigDecimal("2.00")).open24h(true)
                 .status(LotStatus.APPROVED).build());
-        slotRepository.save(ParkingSlot.builder().lot(lot).slotNumber("S-01").active(true).build());
+        slotRepository.save(ParkingSlot.builder().lotId(lot.getId()).ownerId(owner.getId()).slotNumber("S-01").active(true).build());
 
         Instant start = Instant.now().plus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
         Instant end = start.plus(2, ChronoUnit.HOURS);

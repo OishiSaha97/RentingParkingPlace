@@ -43,9 +43,10 @@ class SlotServiceTest {
     @Test
     void deactivateSlot_withFutureBookings_throwsConflict() {
         ParkingLot lot = ParkingLot.builder().id(1L).status(LotStatus.APPROVED).build();
-        ParkingSlot slot = ParkingSlot.builder().id(10L).lot(lot).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
+        ParkingSlot slot = ParkingSlot.builder().id(10L).lotId(1L).ownerId(2L).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
 
-        when(slotRepository.findByIdAndLotOwnerId(10L, 2L)).thenReturn(Optional.of(slot));
+        when(slotRepository.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.of(slot));
+        when(lotService.requireOwnedLot(2L, 1L)).thenReturn(lot);
         when(bookingRepository.existsBySlotIdAndStatusInAndEndTimeAfter(eq(10L), any(), any())).thenReturn(true);
 
         assertThatThrownBy(() -> slotService.updateSlot(2L, 10L, new SlotUpdateRequest(null, false)))
@@ -55,9 +56,10 @@ class SlotServiceTest {
     @Test
     void deactivateSlot_noFutureBookings_succeeds() {
         ParkingLot lot = ParkingLot.builder().id(1L).status(LotStatus.APPROVED).build();
-        ParkingSlot slot = ParkingSlot.builder().id(10L).lot(lot).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
+        ParkingSlot slot = ParkingSlot.builder().id(10L).lotId(1L).ownerId(2L).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
 
-        when(slotRepository.findByIdAndLotOwnerId(10L, 2L)).thenReturn(Optional.of(slot));
+        when(slotRepository.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.of(slot));
+        when(lotService.requireOwnedLot(2L, 1L)).thenReturn(lot);
         when(bookingRepository.existsBySlotIdAndStatusInAndEndTimeAfter(eq(10L), any(), any())).thenReturn(false);
         when(slotRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -70,7 +72,7 @@ class SlotServiceTest {
     @Test
     void listAndAddSlot_generatesNextSlotNumber() {
         ParkingLot lot = ParkingLot.builder().id(1L).build();
-        ParkingSlot s1 = ParkingSlot.builder().id(1L).lot(lot).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
+        ParkingSlot s1 = ParkingSlot.builder().id(1L).lotId(1L).ownerId(2L).slotNumber("S-01").type(SlotType.STANDARD).active(true).build();
         when(lotService.requireOwnedLot(2L, 1L)).thenReturn(lot);
         when(slotRepository.findByLotIdOrderBySlotNumberAsc(1L)).thenReturn(List.of(s1));
         when(slotRepository.save(any())).thenAnswer(inv -> {

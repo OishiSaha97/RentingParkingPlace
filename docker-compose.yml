@@ -1,22 +1,17 @@
 services:
-  mysql:
-    image: mysql:8.0
+  mongo:
+    image: mongo:7
     restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-parkingslot}
-      MYSQL_USER: ${MYSQL_USER:-parkingslot}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parkingslot_secret}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
     ports:
-      - "3306:3306"
+      - "27017:27017"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret}"]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 15s
 
   backend:
     build:
@@ -24,15 +19,11 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      MYSQL_HOST: mysql
-      MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-parkingslot}
-      MYSQL_USER: ${MYSQL_USER:-parkingslot}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parkingslot_secret}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/parkingslot}
       JWT_SECRET: ${JWT_SECRET:-parkingslot-local-dev-secret-key-change-in-production-must-be-64-chars-long}
       JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-15}
       JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
@@ -70,5 +61,5 @@ services:
       start_period: 10s
 
 volumes:
-  mysql_data:
+  mongo_data:
   uploads_data:

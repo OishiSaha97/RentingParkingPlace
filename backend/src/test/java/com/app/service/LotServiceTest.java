@@ -128,9 +128,8 @@ class LotServiceTest {
 
     @Test
     void listUpdateAndPublicDetail_work() {
-        User owner = User.builder().id(2L).fullName("Owner").build();
         ParkingLot lot = ParkingLot.builder()
-                .id(10L).owner(owner).name("Lot").address("Addr").city("Berlin")
+                .id(10L).ownerId(2L).ownerName("Owner").name("Lot").address("Addr").city("Berlin")
                 .latitude(new BigDecimal("52.52")).longitude(new BigDecimal("13.40"))
                 .pricePerHour(new BigDecimal("2.00")).open24h(true)
                 .timezone("Europe/Berlin").status(LotStatus.APPROVED).build();

@@ -15,15 +15,11 @@ import com.app.repository.BookingRepository;
 import com.app.repository.LotRepository;
 import com.app.repository.SlotRepository;
 import com.app.repository.UserRepository;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -32,7 +28,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -53,11 +48,10 @@ public class BookingService {
     private final QrService qrService;
     private final AppProperties appProperties;
 
-    @Transactional
     public BookingResponse createBooking(Long userId, BookingRequest request) {
         validateTimeWindow(request.startTime(), request.endTime());
 
-        ParkingLot lot = lotRepository.findByIdForUpdate(request.lotId())
+        ParkingLot lot = lotRepository.findById(request.lotId())
                 .orElseThrow(() -> new NotFoundException("Parking lot not found"));
 
         if (lot.getStatus() != LotStatus.APPROVED) {
@@ -81,9 +75,18 @@ public class BookingService {
 
         Booking booking = Booking.builder()
                 .bookingCode(UUID.randomUUID().toString())
-                .user(driver)
-                .lot(lot)
-                .slot(assignedSlot)
+                .userId(driver.getId())
+                .driverName(driver.getFullName())
+                .driverEmail(driver.getEmail())
+                .lotId(lot.getId())
+                .lotName(lot.getName())
+                .lotAddress(lot.getAddress())
+                .lotCity(lot.getCity())
+                .lotLatitude(lot.getLatitude())
+                .lotLongitude(lot.getLongitude())
+                .ownerId(lot.getOwnerId())
+                .slotId(assignedSlot.getId())
+                .slotNumber(assignedSlot.getSlotNumber())
                 .vehiclePlate(request.vehiclePlate().trim().toUpperCase())
                 .startTime(request.startTime())
                 .endTime(request.endTime())
@@ -94,7 +97,6 @@ public class BookingService {
         return bookingMapper.toResponse(bookingRepository.save(booking));
     }
 
-    @Transactional(readOnly = true)
     public AvailabilityResponse getAvailability(Long lotId, Instant startTime, Instant endTime) {
         if (startTime == null || endTime == null || !endTime.isAfter(startTime)) {
             throw new BadRequestException("End time must be after start time");
@@ -109,7 +111,6 @@ public class BookingService {
         return new AvailabilityResponse(totalActive, freeCount);
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<BookingResponse> getMyBookings(
             Long userId,
             BookingStatus status,
@@ -125,38 +126,16 @@ public class BookingService {
         Sort.Direction direction = "asc".equalsIgnoreCase(dir) ? Sort.Direction.ASC : Sort.Direction.DESC;
         PageRequest pageable = PageRequest.of(Math.max(0, page), safeSize, Sort.by(direction, sortField));
 
-        Specification<Booking> spec = (root, query, cb) -> {
-            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
-                root.fetch("lot", JoinType.INNER);
-                root.fetch("slot", JoinType.INNER);
-                root.fetch("user", JoinType.INNER);
-            }
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("user").get("id"), userId));
-            if (status != null) {
-                predicates.add(cb.equal(root.get("status"), status));
-            }
-            if (from != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("startTime"), from));
-            }
-            if (to != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("startTime"), to));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-
-        Page<Booking> bookings = bookingRepository.findAll(spec, pageable);
+        Page<Booking> bookings = bookingRepository.findMyBookings(userId, status, from, to, pageable);
         return PageResponse.from(bookings.map(bookingMapper::toResponse));
     }
 
-    @Transactional(readOnly = true)
     public BookingResponse getMyBooking(Long userId, Long bookingId) {
         Booking booking = bookingRepository.findByIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
         return bookingMapper.toResponse(booking);
     }
 
-    @Transactional
     public BookingResponse cancelBooking(Long userId, Long bookingId) {
         Booking booking = bookingRepository.findByIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
@@ -176,14 +155,12 @@ public class BookingService {
         return bookingMapper.toResponse(bookingRepository.save(booking));
     }
 
-    @Transactional(readOnly = true)
     public byte[] getBookingQrPng(Long userId, Long bookingId) {
         Booking booking = bookingRepository.findByIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
         return qrService.generateQrPng(booking.getBookingCode(), 300, 300);
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<BookingResponse> getOwnerBookings(
             Long ownerId,
             Long lotId,
@@ -197,37 +174,15 @@ public class BookingService {
         Instant dayStart = date != null ? date.atStartOfDay(java.time.ZoneOffset.UTC).toInstant() : null;
         Instant dayEnd = date != null ? date.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() : null;
 
-        Specification<Booking> spec = (root, query, cb) -> {
-            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
-                root.fetch("lot", JoinType.INNER);
-                root.fetch("slot", JoinType.INNER);
-                root.fetch("user", JoinType.INNER);
-            }
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("lot").get("owner").get("id"), ownerId));
-            if (lotId != null) {
-                predicates.add(cb.equal(root.get("lot").get("id"), lotId));
-            }
-            if (status != null) {
-                predicates.add(cb.equal(root.get("status"), status));
-            }
-            if (dayStart != null && dayEnd != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("startTime"), dayStart));
-                predicates.add(cb.lessThan(root.get("startTime"), dayEnd));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-
-        Page<Booking> bookings = bookingRepository.findAll(spec, pageable);
+        Page<Booking> bookings = bookingRepository.findOwnerBookings(ownerId, lotId, status, dayStart, dayEnd, pageable);
         return PageResponse.from(bookings.map(bookingMapper::toResponse));
     }
 
-    @Transactional
     public BookingResponse checkIn(Long ownerId, String bookingCode) {
         Booking booking = bookingRepository.findByBookingCode(bookingCode.trim())
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
 
-        if (!booking.getLot().getOwner().getId().equals(ownerId)) {
+        if (!booking.getOwnerId().equals(ownerId)) {
             throw new ForbiddenException("Booking does not belong to your parking lot");
         }
 
@@ -254,7 +209,6 @@ public class BookingService {
         return bookingMapper.toResponse(bookingRepository.save(booking));
     }
 
-    @Transactional
     public int closeExpiredAndCompletedBookings() {
         Instant now = Instant.now();
         int expired = bookingRepository.expirePastConfirmedBookings(now);

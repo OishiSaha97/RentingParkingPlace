@@ -4,11 +4,12 @@ import com.app.dto.response.OwnerDashboardResponse;
 import com.app.entity.Booking;
 import com.app.entity.BookingStatus;
 import com.app.entity.LotStatus;
+import com.app.entity.ParkingLot;
 import com.app.repository.BookingRepository;
+import com.app.repository.LotRepository;
 import com.app.repository.SlotRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -24,8 +25,8 @@ public class DashboardService {
 
     private final BookingRepository bookingRepository;
     private final SlotRepository slotRepository;
+    private final LotRepository lotRepository;
 
-    @Transactional(readOnly = true)
     public OwnerDashboardResponse getOwnerDashboard(Long ownerId) {
         Instant now = Instant.now();
         LocalDate todayUtc = LocalDate.now(ZoneOffset.UTC);
@@ -33,8 +34,8 @@ public class DashboardService {
         Instant todayEnd = todayUtc.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
 
         long bookingsToday = bookingRepository.countOwnerBookingsBetween(ownerId, todayStart, todayEnd);
-        long activeNow = bookingRepository.countByLotOwnerIdAndStatus(ownerId, BookingStatus.CHECKED_IN);
-        long upcoming = bookingRepository.countByLotOwnerIdAndStatusAndStartTimeAfter(ownerId, BookingStatus.CONFIRMED, now);
+        long activeNow = bookingRepository.countByOwnerIdAndStatus(ownerId, BookingStatus.CHECKED_IN);
+        long upcoming = bookingRepository.countByOwnerIdAndStatusAndStartTimeAfter(ownerId, BookingStatus.CONFIRMED, now);
         BigDecimal revenue = bookingRepository.sumOwnerRevenue(ownerId);
 
         double occupancyPercent = calculateLast7DaysOccupancy(ownerId, now);
@@ -49,7 +50,10 @@ public class DashboardService {
     }
 
     private double calculateLast7DaysOccupancy(Long ownerId, Instant now) {
-        long activeSlots = slotRepository.countByLotOwnerIdAndLotStatusNotAndActiveTrue(ownerId, LotStatus.DELETED);
+        List<Long> ownerLotIds = lotRepository.findByOwnerIdAndStatusNot(ownerId, LotStatus.DELETED).stream()
+                .map(ParkingLot::getId)
+                .toList();
+        long activeSlots = ownerLotIds.isEmpty() ? 0 : slotRepository.countByLotIdInAndActiveTrue(ownerLotIds);
         if (activeSlots <= 0) {
             return 0.0;
         }

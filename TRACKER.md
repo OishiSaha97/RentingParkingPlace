@@ -163,7 +163,7 @@ Backend: `mvn -B verify` must be fully green. Frontend: `ng test --watch=false` 
 - [ ] R-11 Swagger lists all endpoints
 - [ ] R-12 CI workflow is valid and green
 
-Result of the last run: 2026-12-10: Backend `mvn -B verify` passed (60 unit/slice tests passed, 3 Testcontainers skipped without Docker, JaCoCo >= 70% passed). Frontend `ng lint`, `ng test --watch=false --browsers=ChromeHeadless` (19/19 passed), and `ng build --configuration production` passed. Docker Compose (`R-01`) not executed locally because Docker is not installed.
+Result of the last run: 2026-12-12: Migrated backend from MySQL/PostgreSQL + JPA + Flyway to MongoDB / MongoDB Atlas. Backend `mvn -B verify` passed (60 unit/slice tests passed, 3 MongoDBContainer Testcontainers tests skipped without Docker, JaCoCo >= 70% passed). Frontend unchanged.
 
 ## 8. Known Issues and Regressions
 
@@ -177,6 +177,7 @@ Format: date | step | task | files changed | tests run and result | impact notes
 
 | Date | Step | Task | Files changed | Tests and result | Impact notes |
 |---|---|---|---|---|---|
+| 2026-12-12 | 8 | Migrate database to MongoDB Atlas | backend/pom.xml, application*.yml, render.yaml, docker-compose.yml, .env.example, MongoEntityCallback, SequenceGeneratorService, 8 @Document entities, repositories + custom MongoTemplate impls, services, mappers, DataSeeder, tests | mvn verify (60 passed, 3 MongoDBContainer skipped, JaCoCo passed) | Replaced JPA/Hibernate/Flyway with Spring Data MongoDB; preserved Long IDs via counters sequence so REST API and Angular frontend require zero changes |
 | 2026-12-10 | 7 | UI/UX polish, logout fix, map sort-to-top, availability opening-hours check, admin driver-style landing | BookingService.java (+Test), AuthService, LoadingService, loading.interceptor, app.config.ts, app.routes.ts, layout.component.ts, map-page.component.ts, lot-detail.component.ts, owner-lot-form.component.ts, owner-dashboard.component.ts, styles.scss | mvn verify (60 passed, 3 skipped, JaCoCo passed), ng lint OK, ng test 19/19 passed, ng build prod OK | Optimistic logout + Admin lands on Map (`/`), global HTTP loader bar + button spinners, availability validates opening hours |
 | 2026-12-07 | 6 | Modern UI redesign + dark mode | styles.scss (design system + Material light/dark themes), theme.service.ts (+spec), index.html (FOUC guard), layout.component.ts (navbar, theme toggle, avatar), login/register (split hero), map/lot-detail/bookings/owner/admin components (theme-aware chips/badges/tables) | ng build --configuration production OK, ng lint OK, ng test 19/19 passed (3 new theme tests) | Fixed latent `[class]`->`[ngClass]` bug (pills/chips lost their base class); regenerated package-lock.json so `npm ci` no longer fails on chokidar version mismatch |
 | 2026-12-01 | 5 | Step 5 | Removed TempTestController, added JaCoCo >= 70% check, finalized ci.yml & README.md, added service unit tests | mvn verify (55 passed, 3 skipped, JaCoCo passed), ng lint passed, ng test (16 passed), ng build prod ok | All 44 features DONE |

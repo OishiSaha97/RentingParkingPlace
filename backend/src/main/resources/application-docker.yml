@@ -1,6 +1,3 @@
-spring:
-  jpa:
-    show-sql: false
 logging:
   level:
     com.app: INFO

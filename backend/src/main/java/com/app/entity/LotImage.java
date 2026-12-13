@@ -1,12 +1,13 @@
 package com.app.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-@Entity
-@Table(name = "lot_images")
+@Document(collection = "lot_images")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,32 +16,20 @@ import java.time.Instant;
 public class LotImage {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lot_id", nullable = false)
-    private ParkingLot lot;
+    @Indexed
+    private Long lotId;
 
-    @Column(name = "file_name", nullable = false, unique = true, length = 255)
+    @Indexed(unique = true)
     private String fileName;
 
-    @Column(name = "original_name", nullable = false, length = 255)
     private String originalName;
 
-    @Column(name = "content_type", nullable = false, length = 100)
     private String contentType;
 
-    @Column(name = "size_bytes", nullable = false)
     private long sizeBytes;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 }

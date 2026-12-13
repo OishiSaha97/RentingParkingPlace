@@ -14,7 +14,6 @@ import com.app.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -43,7 +42,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final AppProperties appProperties;
 
-    @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (request.role() == Role.ADMIN) {
             throw new BadRequestException("Cannot register with ADMIN role");
@@ -80,10 +78,10 @@ public class AuthService {
         user = userRepository.save(user);
 
         if (questions != null && !questions.isEmpty()) {
-            User savedUser = user;
+            Long savedUserId = user.getId();
             List<UserSecurityQuestion> entities = questions.stream()
                     .map(q -> UserSecurityQuestion.builder()
-                            .user(savedUser)
+                            .userId(savedUserId)
                             .questionText(q.questionText().trim())
                             .answerHash(passwordEncoder.encode(normalizeAnswer(q.answer())))
                             .build())
@@ -94,7 +92,6 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    @Transactional
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
@@ -111,14 +108,13 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthResponse refresh(RefreshRequest request) {
         String tokenHash = sha256(request.refreshToken());
         RefreshToken existing = refreshTokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
         if (existing.isRevoked()) {
-            refreshTokenRepository.revokeAllByUserId(existing.getUser().getId());
+            refreshTokenRepository.revokeAllByUserId(existing.getUserId());
             throw new UnauthorizedException("Refresh token has already been used");
         }
 
@@ -128,7 +124,8 @@ public class AuthService {
             throw new UnauthorizedException("Refresh token expired");
         }
 
-        User user = existing.getUser();
+        User user = userRepository.findById(existing.getUserId())
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
         if (!user.isEnabled()) {
             refreshTokenRepository.revokeAllByUserId(user.getId());
             throw new UnauthorizedException("Account is disabled");
@@ -140,7 +137,6 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    @Transactional
     public void logout(RefreshRequest request) {
         String tokenHash = sha256(request.refreshToken());
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
@@ -149,7 +145,6 @@ public class AuthService {
         });
     }
 
-    @Transactional(readOnly = true)
     public UserResponse me(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
@@ -160,7 +155,6 @@ public class AuthService {
         return SecurityQuestionConstants.PRESET_QUESTIONS;
     }
 
-    @Transactional(readOnly = true)
     public List<SecurityQuestionPrompt> getSecurityQuestionsForReset(String email) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
@@ -178,7 +172,6 @@ public class AuthService {
                 .toList();
     }
 
-    @Transactional(noRollbackFor = {UnauthorizedException.class, TooManyRequestsException.class, BadRequestException.class})
     public ResetTokenResponse verifySecurityAnswers(ForgotPasswordVerifyRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
@@ -236,7 +229,7 @@ public class AuthService {
 
         String rawToken = UUID.randomUUID().toString();
         PasswordResetToken resetToken = PasswordResetToken.builder()
-                .user(user)
+                .userId(user.getId())
                 .tokenHash(sha256(rawToken))
                 .expiresAt(now.plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES))
                 .used(false)
@@ -246,7 +239,6 @@ public class AuthService {
         return new ResetTokenResponse(rawToken);
     }
 
-    @Transactional
     public void resetPassword(ForgotPasswordResetRequest request) {
         String tokenHash = sha256(request.resetToken().trim());
         PasswordResetToken token = passwordResetTokenRepository.findByTokenHash(tokenHash)
@@ -256,7 +248,8 @@ public class AuthService {
             throw new UnauthorizedException("Invalid or expired reset token");
         }
 
-        User user = token.getUser();
+        User user = userRepository.findById(token.getUserId())
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 
@@ -282,7 +275,7 @@ public class AuthService {
         String tokenHash = sha256(rawRefreshToken);
 
         RefreshToken refreshToken = RefreshToken.builder()
-                .user(user)
+                .userId(user.getId())
                 .tokenHash(tokenHash)
                 .expiresAt(Instant.now().plus(appProperties.getJwt().getRefreshDays(), ChronoUnit.DAYS))
                 .revoked(false)

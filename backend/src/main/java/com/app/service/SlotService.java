@@ -4,7 +4,6 @@ import com.app.dto.request.SlotCreateRequest;
 import com.app.dto.request.SlotUpdateRequest;
 import com.app.dto.response.SlotResponse;
 import com.app.entity.BookingStatus;
-import com.app.entity.LotStatus;
 import com.app.entity.ParkingLot;
 import com.app.entity.ParkingSlot;
 import com.app.exception.ConflictException;
@@ -14,7 +13,6 @@ import com.app.repository.BookingRepository;
 import com.app.repository.SlotRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +26,6 @@ public class SlotService {
     private final LotService lotService;
     private final LotMapper lotMapper;
 
-    @Transactional(readOnly = true)
     public List<SlotResponse> listSlots(Long ownerId, Long lotId) {
         lotService.requireOwnedLot(ownerId, lotId);
         return slotRepository.findByLotIdOrderBySlotNumberAsc(lotId).stream()
@@ -36,7 +33,6 @@ public class SlotService {
                 .toList();
     }
 
-    @Transactional
     public SlotResponse addSlot(Long ownerId, Long lotId, SlotCreateRequest request) {
         ParkingLot lot = lotService.requireOwnedLot(ownerId, lotId);
         List<ParkingSlot> existing = slotRepository.findByLotIdOrderBySlotNumberAsc(lotId);
@@ -54,7 +50,8 @@ public class SlotService {
         String nextNumber = String.format("S-%02d", maxNum + 1);
 
         ParkingSlot slot = ParkingSlot.builder()
-                .lot(lot)
+                .lotId(lot.getId())
+                .ownerId(ownerId)
                 .slotNumber(nextNumber)
                 .type(request.type())
                 .active(true)
@@ -63,11 +60,10 @@ public class SlotService {
         return lotMapper.toSlotResponse(slotRepository.save(slot));
     }
 
-    @Transactional
     public SlotResponse updateSlot(Long ownerId, Long slotId, SlotUpdateRequest request) {
-        ParkingSlot slot = slotRepository.findByIdAndLotOwnerId(slotId, ownerId)
-                .filter(s -> s.getLot().getStatus() != LotStatus.DELETED)
+        ParkingSlot slot = slotRepository.findByIdAndOwnerId(slotId, ownerId)
                 .orElseThrow(() -> new NotFoundException("Parking slot not found"));
+        lotService.requireOwnedLot(ownerId, slot.getLotId());
 
         if (request.type() != null) {
             slot.setType(request.type());

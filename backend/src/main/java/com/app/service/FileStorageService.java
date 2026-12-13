@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -51,7 +50,6 @@ public class FileStorageService {
 
     public record LoadedFile(Resource resource, String contentType) {}
 
-    @Transactional
     public LotImageResponse uploadImage(Long ownerId, Long lotId, MultipartFile file) {
         ParkingLot lot = lotService.requireOwnedLot(ownerId, lotId);
 
@@ -98,7 +96,7 @@ public class FileStorageService {
         }
 
         LotImage image = LotImage.builder()
-                .lot(lot)
+                .lotId(lot.getId())
                 .fileName(storedName)
                 .originalName(originalName)
                 .contentType(contentType)
@@ -108,7 +106,6 @@ public class FileStorageService {
         return lotMapper.toImageResponse(lotImageRepository.save(image));
     }
 
-    @Transactional
     public void deleteImage(Long ownerId, Long lotId, Long imageId) {
         lotService.requireOwnedLot(ownerId, lotId);
         LotImage image = lotImageRepository.findByIdAndLotId(imageId, lotId)
@@ -125,7 +122,6 @@ public class FileStorageService {
         lotImageRepository.delete(image);
     }
 
-    @Transactional(readOnly = true)
     public LoadedFile loadFile(String filename) {
         if (filename == null || filename.isBlank()
                 || filename.contains("..")

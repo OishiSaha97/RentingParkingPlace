@@ -19,7 +19,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -30,7 +29,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,13 +54,13 @@ class BookingServiceStep4Test {
     }
 
     private Booking sampleBooking(Long ownerId, BookingStatus status, Instant start, Instant end) {
-        User owner = User.builder().id(ownerId).build();
-        User driver = User.builder().id(10L).fullName("Driver").email("d@parking.test").build();
-        ParkingLot lot = ParkingLot.builder().id(1L).owner(owner).name("Lot").address("Addr").city("Berlin")
-                .latitude(BigDecimal.ONE).longitude(BigDecimal.ONE).build();
-        ParkingSlot slot = ParkingSlot.builder().id(2L).lot(lot).slotNumber("S-01").build();
         return Booking.builder()
-                .id(100L).bookingCode("CODE-123").lot(lot).slot(slot).user(driver)
+                .id(100L).bookingCode("CODE-123")
+                .lotId(1L).lotName("Lot").lotAddress("Addr").lotCity("Berlin")
+                .lotLatitude(BigDecimal.ONE).lotLongitude(BigDecimal.ONE)
+                .ownerId(ownerId)
+                .slotId(2L).slotNumber("S-01")
+                .userId(10L).driverName("Driver").driverEmail("d@parking.test")
                 .vehiclePlate("B-123").totalPrice(BigDecimal.TEN)
                 .status(status).startTime(start).endTime(end).build();
     }
@@ -130,11 +129,12 @@ class BookingServiceStep4Test {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void getMyBookings_andGetOwnerBookings_returnPages() {
         Instant now = Instant.now();
         Booking b = sampleBooking(2L, BookingStatus.CONFIRMED, now.plus(1, ChronoUnit.HOURS), now.plus(2, ChronoUnit.HOURS));
-        when(bookingRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(bookingRepository.findMyBookings(eq(10L), eq(BookingStatus.CONFIRMED), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(b)));
+        when(bookingRepository.findOwnerBookings(eq(2L), eq(1L), eq(BookingStatus.CONFIRMED), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(b)));
 
         assertThat(bookingService.getMyBookings(10L, BookingStatus.CONFIRMED, null, null, "startTime", "asc", 0, 10).content())

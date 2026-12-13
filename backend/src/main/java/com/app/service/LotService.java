@@ -19,7 +19,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -44,7 +43,6 @@ public class LotService {
     private final UserRepository userRepository;
     private final LotMapper lotMapper;
 
-    @Transactional
     public LotResponse createLot(Long ownerId, LotRequest request) {
         if (request.totalSlots() == null || request.totalSlots() < 1) {
             throw new BadRequestException("Total slots is required and must be at least 1");
@@ -55,7 +53,8 @@ public class LotService {
                 .orElseThrow(() -> new NotFoundException("Owner not found"));
 
         ParkingLot lot = ParkingLot.builder()
-                .owner(owner)
+                .ownerId(owner.getId())
+                .ownerName(owner.getFullName())
                 .name(request.name().trim())
                 .description(request.description() != null ? request.description().trim() : null)
                 .address(request.address().trim())
@@ -77,7 +76,8 @@ public class LotService {
         List<ParkingSlot> slots = new ArrayList<>(request.totalSlots());
         for (int i = 1; i <= request.totalSlots(); i++) {
             slots.add(ParkingSlot.builder()
-                    .lot(lot)
+                    .lotId(lot.getId())
+                    .ownerId(ownerId)
                     .slotNumber(String.format("S-%02d", i))
                     .type(SlotType.STANDARD)
                     .active(true)
@@ -88,7 +88,6 @@ public class LotService {
         return lotMapper.toLotResponse(lot, slots.size(), slots.size(), List.of());
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<LotResponse> listOwnerLots(Long ownerId, LotStatus status, int page, int size) {
         int safeSize = normalizePageSize(size);
         PageRequest pageable = PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -103,13 +102,11 @@ public class LotService {
         return PageResponse.from(lots.map(this::toLotResponseWithStats));
     }
 
-    @Transactional(readOnly = true)
     public LotResponse getOwnerLot(Long ownerId, Long lotId) {
         ParkingLot lot = requireOwnedLot(ownerId, lotId);
         return toLotResponseWithStats(lot);
     }
 
-    @Transactional
     public LotResponse updateLot(Long ownerId, Long lotId, LotRequest request) {
         validateHoursAndTimezone(request);
         ParkingLot lot = requireOwnedLot(ownerId, lotId);
@@ -164,7 +161,6 @@ public class LotService {
         return toLotResponseWithStats(lot);
     }
 
-    @Transactional
     public void deleteLot(Long ownerId, Long lotId) {
         ParkingLot lot = requireOwnedLot(ownerId, lotId);
 
@@ -181,7 +177,6 @@ public class LotService {
         lotRepository.save(lot);
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<LotSearchItemResponse> searchNearby(
             double lat,
             double lng,
@@ -235,7 +230,6 @@ public class LotService {
         return PageResponse.from(results.map(lotMapper::toSearchItem));
     }
 
-    @Transactional(readOnly = true)
     public LotDetailResponse getPublicLotDetail(Long lotId) {
         ParkingLot lot = lotRepository.findByIdAndStatus(lotId, LotStatus.APPROVED)
                 .orElseThrow(() -> new NotFoundException("Parking lot not found"));

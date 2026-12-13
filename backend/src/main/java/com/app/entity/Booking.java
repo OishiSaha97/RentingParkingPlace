@@ -1,13 +1,15 @@
 package com.app.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Entity
-@Table(name = "bookings")
+@Document(collection = "bookings")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,54 +18,60 @@ import java.time.Instant;
 public class Booking {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "booking_code", nullable = false, unique = true, length = 36)
+    @Indexed(unique = true)
     private String bookingCode;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Indexed
+    private Long userId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lot_id", nullable = false)
-    private ParkingLot lot;
+    private String driverName;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "slot_id", nullable = false)
-    private ParkingSlot slot;
+    private String driverEmail;
 
-    @Column(name = "vehicle_plate", nullable = false, length = 20)
+    @Indexed
+    private Long lotId;
+
+    private String lotName;
+
+    private String lotAddress;
+
+    private String lotCity;
+
+    private BigDecimal lotLatitude;
+
+    private BigDecimal lotLongitude;
+
+    @Indexed
+    private Long ownerId;
+
+    @Indexed
+    private Long slotId;
+
+    private String slotNumber;
+
     private String vehiclePlate;
 
-    @Column(name = "start_time", nullable = false)
+    @Indexed
     private Instant startTime;
 
-    @Column(name = "end_time", nullable = false)
+    @Indexed
     private Instant endTime;
 
-    @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Indexed
     @Builder.Default
     private BookingStatus status = BookingStatus.CONFIRMED;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 
-    @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
-    @Column(name = "checked_in_at")
     private Instant checkedInAt;
 
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
+    @Version
+    private Long version;
 }

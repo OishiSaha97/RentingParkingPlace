@@ -1,12 +1,13 @@
 package com.app.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-@Entity
-@Table(name = "password_reset_tokens")
+@Document(collection = "password_reset_tokens")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,30 +16,19 @@ import java.time.Instant;
 public class PasswordResetToken {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Indexed
+    private Long userId;
 
-    @Column(name = "token_hash", nullable = false, unique = true, length = 64)
+    @Indexed(unique = true)
     private String tokenHash;
 
-    @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    @Column(nullable = false)
     @Builder.Default
     private boolean used = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 }

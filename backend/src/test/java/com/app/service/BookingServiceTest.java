@@ -82,7 +82,7 @@ class BookingServiceTest {
                 .id(1L).status(LotStatus.APPROVED).open24h(false)
                 .openingTime(LocalTime.of(8, 0)).closingTime(LocalTime.of(20, 0))
                 .timezone("Europe/Berlin").pricePerHour(new BigDecimal("2.00")).build();
-        when(lotRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(lot));
+        when(lotRepository.findById(1L)).thenReturn(Optional.of(lot));
 
         ZoneId berlin = ZoneId.of("Europe/Berlin");
         LocalDate tomorrow = LocalDate.now(berlin).plusDays(1);
@@ -98,7 +98,7 @@ class BookingServiceTest {
         ParkingLot lot = ParkingLot.builder()
                 .id(1L).status(LotStatus.APPROVED).open24h(true)
                 .timezone("Europe/Berlin").pricePerHour(new BigDecimal("2.00")).build();
-        when(lotRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(lot));
+        when(lotRepository.findById(1L)).thenReturn(Optional.of(lot));
         when(bookingRepository.findFreeActiveSlots(eq(1L), any(), any())).thenReturn(List.of());
 
         Instant start = Instant.now().plus(2, ChronoUnit.HOURS);
@@ -116,9 +116,9 @@ class BookingServiceTest {
                 .latitude(new BigDecimal("52.52")).longitude(new BigDecimal("13.40"))
                 .status(LotStatus.APPROVED).open24h(true)
                 .timezone("Europe/Berlin").pricePerHour(new BigDecimal("2.00")).build();
-        ParkingSlot slot = ParkingSlot.builder().id(10L).lot(lot).slotNumber("S-01").active(true).build();
+        ParkingSlot slot = ParkingSlot.builder().id(10L).lotId(1L).slotNumber("S-01").active(true).build();
 
-        when(lotRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(lot));
+        when(lotRepository.findById(1L)).thenReturn(Optional.of(lot));
         when(bookingRepository.findFreeActiveSlots(eq(1L), any(), any())).thenReturn(List.of(slot));
         when(userRepository.findById(5L)).thenReturn(Optional.of(driver));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
@@ -152,12 +152,12 @@ class BookingServiceTest {
 
     @Test
     void cancelBooking_beforeCutoff_cancels() {
-        ParkingLot lot = ParkingLot.builder().id(1L).name("L").address("A").city("B")
-                .latitude(BigDecimal.ONE).longitude(BigDecimal.ONE).build();
-        ParkingSlot slot = ParkingSlot.builder().id(1L).slotNumber("S-01").build();
-        User driver = User.builder().id(5L).fullName("D").email("d@t").build();
         Booking booking = Booking.builder()
-                .id(1L).bookingCode("code-1").lot(lot).slot(slot).user(driver)
+                .id(1L).bookingCode("code-1")
+                .lotId(1L).lotName("L").lotAddress("A").lotCity("B")
+                .lotLatitude(BigDecimal.ONE).lotLongitude(BigDecimal.ONE)
+                .slotId(1L).slotNumber("S-01")
+                .userId(5L).driverName("D").driverEmail("d@t")
                 .vehiclePlate("B-1").totalPrice(BigDecimal.TEN)
                 .status(BookingStatus.CONFIRMED)
                 .startTime(Instant.now().plus(2, ChronoUnit.HOURS))

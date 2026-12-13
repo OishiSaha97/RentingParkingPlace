@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -27,7 +27,7 @@ class LotRepositoryIntegrationTest {
 
     @Container
     @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.0");
+    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
 
     @Autowired private LotService lotService;
     @Autowired private UserRepository userRepository;
@@ -41,18 +41,20 @@ class LotRepositoryIntegrationTest {
                 .passwordHash("hash").role(Role.OWNER).enabled(true).build());
 
         ParkingLot nearCoveredEv = lotRepository.save(ParkingLot.builder()
-                .owner(owner).name("Near EV Garage").address("Addr 1").city("Berlin")
+                .ownerId(owner.getId()).ownerName(owner.getFullName())
+                .name("Near EV Garage").address("Addr 1").city("Berlin")
                 .latitude(new BigDecimal("52.5205")).longitude(new BigDecimal("13.4055"))
                 .pricePerHour(new BigDecimal("4.00")).open24h(true).covered(true).evCharging(true)
                 .status(LotStatus.APPROVED).build());
-        slotRepository.save(ParkingSlot.builder().lot(nearCoveredEv).slotNumber("S-01").active(true).build());
+        slotRepository.save(ParkingSlot.builder().lotId(nearCoveredEv.getId()).ownerId(owner.getId()).slotNumber("S-01").active(true).build());
 
         ParkingLot pendingLot = lotRepository.save(ParkingLot.builder()
-                .owner(owner).name("Pending Lot").address("Addr 2").city("Berlin")
+                .ownerId(owner.getId()).ownerName(owner.getFullName())
+                .name("Pending Lot").address("Addr 2").city("Berlin")
                 .latitude(new BigDecimal("52.5201")).longitude(new BigDecimal("13.4051"))
                 .pricePerHour(new BigDecimal("1.00")).open24h(true)
                 .status(LotStatus.PENDING).build());
-        slotRepository.save(ParkingSlot.builder().lot(pendingLot).slotNumber("S-01").active(true).build());
+        slotRepository.save(ParkingSlot.builder().lotId(pendingLot.getId()).ownerId(owner.getId()).slotNumber("S-01").active(true).build());
 
         PageResponse<LotSearchItemResponse> res = lotService.searchNearby(
                 52.5200, 13.4050, 5.0, "EV", null, new BigDecimal("5.00"),

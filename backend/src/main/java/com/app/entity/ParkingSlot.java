@@ -1,12 +1,13 @@
 package com.app.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "parking_slots", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_parking_slots_lot_number", columnNames = {"lot_id", "slot_number"})
-})
+@Document(collection = "parking_slots")
+@CompoundIndex(name = "uk_parking_slots_lot_number", def = "{'lotId': 1, 'slotNumber': 1}", unique = true)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,22 +16,19 @@ import lombok.*;
 public class ParkingSlot {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lot_id", nullable = false)
-    private ParkingLot lot;
+    @Indexed
+    private Long lotId;
 
-    @Column(name = "slot_number", nullable = false, length = 20)
+    @Indexed
+    private Long ownerId;
+
     private String slotNumber;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     @Builder.Default
     private SlotType type = SlotType.STANDARD;
 
-    @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
 }

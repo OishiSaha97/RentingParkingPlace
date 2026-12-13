@@ -19,13 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import jakarta.persistence.criteria.Predicate;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +32,6 @@ public class AdminService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    @Transactional(readOnly = true)
     public PageResponse<LotResponse> listLots(LotStatus status, int page, int size) {
         LotStatus effectiveStatus = status != null ? status : LotStatus.PENDING;
         int safeSize = LotService.normalizePageSize(size);
@@ -49,7 +42,6 @@ public class AdminService {
         return PageResponse.from(lots.map(lotService::toLotResponseWithStats));
     }
 
-    @Transactional
     public LotResponse approveLot(Long lotId) {
         ParkingLot lot = lotRepository.findById(lotId)
                 .filter(l -> l.getStatus() != LotStatus.DELETED)
@@ -83,7 +75,6 @@ public class AdminService {
         return lotService.toLotResponseWithStats(lotRepository.save(lot));
     }
 
-    @Transactional
     public LotResponse rejectLot(Long lotId, String reason) {
         if (reason == null || reason.isBlank()) {
             throw new BadRequestException("Reject reason is required");
@@ -103,32 +94,16 @@ public class AdminService {
         return lotService.toLotResponseWithStats(lotRepository.save(lot));
     }
 
-    @Transactional(readOnly = true)
     public PageResponse<UserResponse> listUsers(String q, Role role, int page, int size) {
         int safeSize = LotService.normalizePageSize(size);
-        String safeQuery = (q != null && !q.isBlank()) ? q.trim().toLowerCase() : null;
-        Specification<User> spec = (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            if (safeQuery != null) {
-                String pattern = "%" + safeQuery + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("email")), pattern),
-                        cb.like(cb.lower(root.get("fullName")), pattern)
-                ));
-            }
-            if (role != null) {
-                predicates.add(cb.equal(root.get("role"), role));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-        Page<User> users = userRepository.findAll(
-                spec,
+        Page<User> users = userRepository.searchUsers(
+                q,
+                role,
                 PageRequest.of(Math.max(0, page), safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
         );
         return PageResponse.from(users.map(AuthService::toUserResponse));
     }
 
-    @Transactional
     public UserResponse updateUserStatus(Long userId, boolean enabled) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));

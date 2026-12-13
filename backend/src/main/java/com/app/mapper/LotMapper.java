@@ -52,8 +52,8 @@ public class LotMapper {
         }
         return new LotResponse(
                 lot.getId(),
-                lot.getOwner().getId(),
-                lot.getOwner().getFullName(),
+                lot.getOwnerId(),
+                lot.getOwnerName(),
                 lot.getName(),
                 lot.getDescription(),
                 lot.getAddress(),

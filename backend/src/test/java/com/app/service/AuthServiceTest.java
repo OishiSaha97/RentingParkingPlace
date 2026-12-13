@@ -155,10 +155,11 @@ class AuthServiceTest {
                 .id(1L).email("driver@parking.test").role(Role.DRIVER).enabled(true).build();
         String oldRaw = "old-refresh-token";
         RefreshToken existing = RefreshToken.builder()
-                .id(10L).user(user).tokenHash(AuthService.sha256(oldRaw))
+                .id(10L).userId(user.getId()).tokenHash(AuthService.sha256(oldRaw))
                 .expiresAt(Instant.now().plus(5, ChronoUnit.DAYS)).revoked(false).build();
 
         when(refreshTokenRepository.findByTokenHash(AuthService.sha256(oldRaw))).thenReturn(Optional.of(existing));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(user)).thenReturn("new-access");
         when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -174,7 +175,7 @@ class AuthServiceTest {
         User user = User.builder().id(7L).email("driver@parking.test").role(Role.DRIVER).enabled(true).build();
         String oldRaw = "reused-token";
         RefreshToken existing = RefreshToken.builder()
-                .id(10L).user(user).tokenHash(AuthService.sha256(oldRaw))
+                .id(10L).userId(user.getId()).tokenHash(AuthService.sha256(oldRaw))
                 .expiresAt(Instant.now().plus(5, ChronoUnit.DAYS)).revoked(true).build();
 
         when(refreshTokenRepository.findByTokenHash(AuthService.sha256(oldRaw))).thenReturn(Optional.of(existing));
@@ -200,9 +201,9 @@ class AuthServiceTest {
     @Test
     void forgotPasswordFlow_verifiesAnswersAndLocksAfter5Failures() {
         User user = User.builder().id(1L).email("alice@example.com").enabled(true).build();
-        UserSecurityQuestion q1 = UserSecurityQuestion.builder().id(11L).user(user).questionText("Q1").answerHash("h1").build();
-        UserSecurityQuestion q2 = UserSecurityQuestion.builder().id(12L).user(user).questionText("Q2").answerHash("h2").build();
-        UserSecurityQuestion q3 = UserSecurityQuestion.builder().id(13L).user(user).questionText("Q3").answerHash("h3").build();
+        UserSecurityQuestion q1 = UserSecurityQuestion.builder().id(11L).userId(user.getId()).questionText("Q1").answerHash("h1").build();
+        UserSecurityQuestion q2 = UserSecurityQuestion.builder().id(12L).userId(user.getId()).questionText("Q2").answerHash("h2").build();
+        UserSecurityQuestion q3 = UserSecurityQuestion.builder().id(13L).userId(user.getId()).questionText("Q3").answerHash("h3").build();
 
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
         when(securityQuestionRepository.findByUserId(1L)).thenReturn(List.of(q1, q2, q3));
@@ -241,10 +242,11 @@ class AuthServiceTest {
         assertThat(tokenRes.resetToken()).isNotBlank();
 
         PasswordResetToken storedToken = PasswordResetToken.builder()
-                .user(user).tokenHash(AuthService.sha256(tokenRes.resetToken()))
+                .userId(user.getId()).tokenHash(AuthService.sha256(tokenRes.resetToken()))
                 .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES)).used(false).build();
         when(passwordResetTokenRepository.findByTokenHash(AuthService.sha256(tokenRes.resetToken())))
                 .thenReturn(Optional.of(storedToken));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("NewSecret123")).thenReturn("new-hash");
 
         authService.resetPassword(new ForgotPasswordResetRequest(tokenRes.resetToken(), "NewSecret123"));

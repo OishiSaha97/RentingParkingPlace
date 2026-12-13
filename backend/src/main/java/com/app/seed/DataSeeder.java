@@ -11,7 +11,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
@@ -30,7 +29,6 @@ public class DataSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         seedUser("System Admin", "admin@parking.test", "Admin@123", Role.ADMIN, "+491510000001");
         User owner1 = seedUser("Owner One", "owner1@parking.test", "Owner@123", Role.OWNER, "+491510000002");
@@ -99,7 +97,8 @@ public class DataSeeder implements ApplicationRunner {
             return;
         }
         ParkingLot lot = ParkingLot.builder()
-                .owner(owner)
+                .ownerId(owner.getId())
+                .ownerName(owner.getFullName())
                 .name(name)
                 .description(description)
                 .address(address)
@@ -120,7 +119,8 @@ public class DataSeeder implements ApplicationRunner {
         List<ParkingSlot> slots = new ArrayList<>(slotCount);
         for (int i = 1; i <= slotCount; i++) {
             slots.add(ParkingSlot.builder()
-                    .lot(lot)
+                    .lotId(lot.getId())
+                    .ownerId(owner.getId())
                     .slotNumber(String.format("S-%02d", i))
                     .type(evCharging && i <= 2 ? SlotType.EV : SlotType.STANDARD)
                     .active(true)
