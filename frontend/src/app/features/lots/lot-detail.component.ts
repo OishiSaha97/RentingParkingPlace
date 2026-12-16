@@ -23,6 +23,7 @@ import * as L from 'leaflet';
 import { LotDetailResponse } from '../../core/models/lot.models';
 import { AvailabilityResponse } from '../../core/models/booking.models';
 import { AuthService } from '../../core/services/auth.service';
+import { formatTimezoneLabel } from '../../core/utils/timezone.util';
 import { LotService } from '../map/lot.service';
 import { BookingService } from '../bookings/booking.service';
 
@@ -94,9 +95,9 @@ import { BookingService } from '../bookings/booking.service';
                   <span class="ps-badge price">{{ detail.pricePerHour | number:'1.2-2' }} EUR/h</span>
                   <span class="ps-badge">{{ detail.availableSlotsNow }}/{{ detail.totalSlots }} slots free now</span>
                   @if (detail.open24h) {
-                    <span class="ps-badge">Open 24/7</span>
+                    <span class="ps-badge">Open 24/7 &bull; {{ formatTimezoneLabel(detail.timezone) }}</span>
                   } @else {
-                    <span class="ps-badge">{{ detail.openingTime }} - {{ detail.closingTime }} ({{ detail.timezone }})</span>
+                    <span class="ps-badge">{{ detail.openingTime?.slice(0, 5) }} - {{ detail.closingTime?.slice(0, 5) }} ({{ formatTimezoneLabel(detail.timezone) }})</span>
                   }
                   @if (detail.covered) { <span class="ps-badge">Covered</span> }
                   @if (detail.evCharging) { <span class="ps-badge ev">EV Charging</span> }
@@ -122,7 +123,7 @@ import { BookingService } from '../bookings/booking.service';
                     } @else {
                       Open {{ detail.openingTime?.slice(0, 5) }} - {{ detail.closingTime?.slice(0, 5) }}
                     }
-                    ({{ detail.timezone }})
+                    ({{ formatTimezoneLabel(detail.timezone) }})
                   </mat-card-subtitle>
                 </mat-card-header>
 
@@ -302,6 +303,7 @@ export class LotDetailComponent implements OnInit, AfterViewChecked, OnDestroy {
   private mapInitialized = false;
 
   readonly lot = signal<LotDetailResponse | null>(null);
+  readonly formatTimezoneLabel = formatTimezoneLabel;
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly selectedImage = signal<string | null>(null);

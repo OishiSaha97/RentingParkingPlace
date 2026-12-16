@@ -25,6 +25,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import * as L from 'leaflet';
 import { environment } from '../../../environments/environment';
 import { LotImageResponse, SlotResponse, SlotType } from '../../core/models/lot.models';
+import {
+  formatTimezoneLabel,
+  getAvailableTimezones,
+  getBrowserTimezone,
+  inferTimezoneFromCity
+} from '../../core/utils/timezone.util';
 import { OwnerLotService } from './owner-lot.service';
 
 @Component({
@@ -131,8 +137,12 @@ import { OwnerLotService } from './owner-lot.service';
             }
 
             <mat-form-field appearance="outline">
-              <mat-label>Timezone</mat-label>
-              <input matInput formControlName="timezone">
+              <mat-label>Timezone (by place)</mat-label>
+              <mat-select formControlName="timezone" (selectionChange)="timezoneManuallyChosen = true">
+                @for (tz of timezones; track tz) {
+                  <mat-option [value]="tz">{{ formatTimezoneLabel(tz) }}</mat-option>
+                }
+              </mat-select>
             </mat-form-field>
 
             <button mat-raised-button color="primary" type="submit" [disabled]="saving()" class="ps-submit-btn">
@@ -283,6 +293,9 @@ export class OwnerLotFormComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly saving = signal(false);
   readonly images = signal<LotImageResponse[]>([]);
   readonly slots = signal<SlotResponse[]>([]);
+  readonly timezones = getAvailableTimezones();
+  readonly formatTimezoneLabel = formatTimezoneLabel;
+  timezoneManuallyChosen = false;
   newSlotType: SlotType = 'STANDARD';
 
   readonly form = this.fb.nonNullable.group({
@@ -299,10 +312,19 @@ export class OwnerLotFormComponent implements OnInit, AfterViewInit, OnDestroy {
     open24h: [false],
     covered: [false],
     evCharging: [false],
-    timezone: ['Europe/Berlin', [Validators.required]]
+    timezone: [getBrowserTimezone(), [Validators.required]]
   });
 
   ngOnInit(): void {
+    this.form.controls.city.valueChanges.subscribe((city) => {
+      if (!this.isEdit() && !this.timezoneManuallyChosen) {
+        const inferred = inferTimezoneFromCity(city, this.timezones);
+        if (inferred) {
+          this.form.controls.timezone.setValue(inferred);
+        }
+      }
+    });
+
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       const id = Number(idParam);

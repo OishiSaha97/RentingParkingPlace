@@ -505,6 +505,10 @@ export class MapPageComponent implements AfterViewInit, OnDestroy {
         });
       });
       marker.on('click', () => {
+        if (!this.auth.hasRole('ADMIN')) {
+          this.router.navigate(['/lots', lot.id]);
+          return;
+        }
         this.selectedLotId.set(lot.id);
         this.lots.update((list) => [lot, ...list.filter((item) => item.id !== lot.id)]);
         this.listPane?.nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
