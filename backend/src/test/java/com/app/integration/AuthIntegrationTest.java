@@ -42,7 +42,7 @@ class AuthIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void flywayAndFullAuthLifecycle() throws Exception {
+    void mongoAndFullAuthLifecycle() throws Exception {
         RegisterRequest register = new RegisterRequest(
                 "Integration Driver",
                 "int.driver@parking.test",

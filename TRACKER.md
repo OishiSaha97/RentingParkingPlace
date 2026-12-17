@@ -31,7 +31,7 @@ Columns: ID, feature, step, depends on (feature IDs), main files (fill in when b
 | ID | Feature | Step | Depends on | Main files | Tests | Status |
 |---|---|---|---|---|---|---|
 | F-01 | Project skeleton (Maven, Angular, Docker, compose) | 1 | - | pom.xml, angular.json, docker-compose.yml | mvn verify, ng build | DONE |
-| F-02 | Flyway V1 schema | 1 | F-01 | V1__init_schema.sql | AuthIntegrationTest | DONE |
+| F-02 | Flyway V1 schema (replaced by MongoDB documents & auto-index-creation) | 1 | F-01 | - | AuthIntegrationTest | REMOVED |
 | F-03 | Register / login | 1 | F-02 | AuthController, AuthService | AuthServiceTest, AuthControllerTest | DONE |
 | F-04 | JWT access + refresh rotation + logout | 1 | F-03 | JwtService, AuthService | AuthServiceTest, AuthIntegrationTest | DONE |
 | F-05 | Role-based access (DRIVER/OWNER/ADMIN) | 1 | F-04 | SecurityConfig, TempTestController | AuthControllerTest | DONE |
@@ -150,7 +150,7 @@ Read this before changing shared code. When you change the item on the left, re-
 
 Backend: `mvn -B verify` must be fully green. Frontend: `ng test --watch=false` and `ng build` must pass. Then check:
 
-- [ ] R-01 App starts with docker compose, Flyway migrations OK
+- [ ] R-01 App starts with docker compose, MongoDB OK
 - [ ] R-02 Login for DRIVER, OWNER, ADMIN
 - [ ] R-03 Refresh rotation and logout still work
 - [ ] R-04 Role protection still returns 403 for wrong roles

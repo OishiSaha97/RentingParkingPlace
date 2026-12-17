@@ -10,7 +10,7 @@ Full-stack parking reservation platform where **Drivers** find nearby parking lo
 flowchart LR
     Browser["Angular 18 SPA + Leaflet"] -->|"/api/v1/*"| Nginx["Nginx Reverse Proxy"]
     Nginx -->|"REST / JWT"| Backend["Spring Boot 3.3 API (Java 21)"]
-    Backend -->|"JPA + Flyway"| MySQL[("MySQL 8.0")]
+    Backend -->|"Spring Data MongoDB"| MongoDB[("MongoDB / MongoDB Atlas")]
     Backend -->|"UUID Images"| Disk["Uploads Volume"]
 ```
 
@@ -34,10 +34,10 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 3.3.5, Spring Security, Spring Data JPA, Flyway, ZXing, springdoc-openapi |
-| Database | MySQL 8.0 |
+| Backend | Java 21, Spring Boot 3.3.5, Spring Security, Spring Data MongoDB, ZXing, springdoc-openapi |
+| Database | MongoDB / MongoDB Atlas |
 | Frontend | Angular 18, Angular Material, RxJS, Leaflet |
-| Testing | JUnit 5, Mockito, MockMvc, Testcontainers (MySQL), JaCoCo, Jasmine/Karma |
+| Testing | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB), JaCoCo, Jasmine/Karma |
 | DevOps | Docker, Docker Compose, GitHub Actions |
 
 ## Quick Start (Docker Compose)
@@ -53,15 +53,15 @@ docker compose up --build
 
 ## Deploy to Render
 
-This repository includes a zero-config Render Blueprint ([`render.yaml`](render.yaml)) that provisions:
-- `parkingslot-db` (Render Managed PostgreSQL)
-- `parkingslot-backend` (Docker Web Service, `render` profile)
+This repository includes a Render Blueprint ([`render.yaml`](render.yaml)) that provisions:
+- `parkingslot-backend` (Docker Web Service, `render` profile, connected to MongoDB Atlas via `MONGODB_URI`)
 - `parkingslot-frontend` (Angular Static Site with `/api/*` rewrite)
 
 To deploy:
 1. In the Render Dashboard, go to **New + → Blueprint** and connect this GitHub repository (`feature-branch` or `main`).
-2. Click **Apply** — all database credentials and `JWT_SECRET` are wired automatically.
-3. If Render assigns a different subdomain to `parkingslot-backend` or `parkingslot-frontend`, update `CORS_ORIGIN` on the backend and the `/api/*` rewrite destination in `render.yaml` (or in the Static Site's **Redirects/Rewrites** tab).
+2. Set **`MONGODB_URI`** to your MongoDB Atlas connection string (e.g., `mongodb+srv://.../parkingslot?retryWrites=true&w=majority`).
+3. Click **Apply** — `JWT_SECRET` and service routing are wired automatically.
+4. If Render assigns a different subdomain to `parkingslot-backend` or `parkingslot-frontend`, update `CORS_ORIGIN` on the backend and the `/api/*` rewrite destination in `render.yaml` (or in the Static Site's **Redirects/Rewrites** tab).
 
 ## Seed Accounts (`dev` and `docker` profiles)
 
@@ -108,7 +108,7 @@ npx ng build --configuration production
 ## Folder Structure
 
 ```text
-backend/   Spring Boot API, Flyway migrations, unit/slice/Testcontainers tests
+backend/   Spring Boot API, MongoDB documents/repositories, unit/slice/Testcontainers tests
 frontend/  Angular 18 standalone SPA, Material theme, Leaflet map, Jasmine tests
 .github/   GitHub Actions CI workflow
 ```
