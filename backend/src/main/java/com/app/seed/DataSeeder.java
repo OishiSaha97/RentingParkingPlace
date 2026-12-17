@@ -1,5 +1,6 @@
 package com.app.seed;
 
+import com.app.config.SequenceGeneratorService;
 import com.app.entity.*;
 import com.app.repository.LotRepository;
 import com.app.repository.SlotRepository;
@@ -27,9 +28,14 @@ public class DataSeeder implements ApplicationRunner {
     private final LotRepository lotRepository;
     private final SlotRepository slotRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SequenceGeneratorService sequenceGenerator;
 
     @Override
     public void run(ApplicationArguments args) {
+        if (userRepository.count() >= 5 && lotRepository.count() >= 7) {
+            log.info("DataSeeder: existing seed data found, skipping");
+            return;
+        }
         seedUser("System Admin", "admin@parking.test", "Admin@123", Role.ADMIN, "+491510000001");
         User owner1 = seedUser("Owner One", "owner1@parking.test", "Owner@123", Role.OWNER, "+491510000002");
         User owner2 = seedUser("Owner Two", "owner2@parking.test", "Owner@123", Role.OWNER, "+491510000003");
@@ -116,9 +122,11 @@ public class DataSeeder implements ApplicationRunner {
                 .build();
         lot = lotRepository.save(lot);
 
+        long firstSlotId = sequenceGenerator.generateSequenceBatch("parking_slots_seq", slotCount);
         List<ParkingSlot> slots = new ArrayList<>(slotCount);
         for (int i = 1; i <= slotCount; i++) {
             slots.add(ParkingSlot.builder()
+                    .id(firstSlotId + i - 1)
                     .lotId(lot.getId())
                     .ownerId(owner.getId())
                     .slotNumber(String.format("S-%02d", i))

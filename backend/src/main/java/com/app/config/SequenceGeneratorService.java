@@ -17,14 +17,20 @@ public class SequenceGeneratorService {
     private final MongoDatabaseFactory mongoDatabaseFactory;
 
     public long generateSequence(String seqName) {
+        return generateSequenceBatch(seqName, 1);
+    }
+
+    public long generateSequenceBatch(String seqName, int count) {
+        int safeCount = Math.max(1, count);
         MongoCollection<Document> counters = mongoDatabaseFactory.getMongoDatabase().getCollection("counters");
         Document updated = counters.findOneAndUpdate(
                 Filters.eq("_id", seqName),
-                Updates.inc("seq", 1L),
+                Updates.inc("seq", (long) safeCount),
                 new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER).upsert(true)
         );
-        return updated != null && updated.get("seq") != null
+        long end = updated != null && updated.get("seq") != null
                 ? ((Number) updated.get("seq")).longValue()
-                : 1L;
+                : safeCount;
+        return end - safeCount + 1;
     }
 }
